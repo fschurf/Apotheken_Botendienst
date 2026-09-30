@@ -35,7 +35,7 @@ INSERT INTO BOTE (Vorname, Nachname)
 VALUES
     ('Peter', 'Müller'),
     ('Anna', 'Schmidt'),
-    (' Klaus', 'Johnson');
+    ('Klaus', 'Johnson');
 
 -- TESTDATEN: TOUR
 INSERT INTO TOUR (Lieferdatum, Beendet, BotenID)
