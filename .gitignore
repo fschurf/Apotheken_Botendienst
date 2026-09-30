@@ -1,0 +1,18 @@
+# VS Code
+.vscode/
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Umgebungsvariablen / Passwörter / Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Temporäre Dateien
+*.tmp
+*.temp
