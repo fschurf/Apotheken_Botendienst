@@ -1,3 +1,4 @@
+--Erzeugt Kundentabelle mit sinnvollen constraints
 CREATE TABLE KUNDE (
     KundenID SERIAL PRIMARY KEY,
     Vorname TEXT,
@@ -6,7 +7,7 @@ CREATE TABLE KUNDE (
     AdresseID integer references ADRESSE,
 
     CONSTRAINT check_vorname
-        CHECK (Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
+        CHECK (Vorname = TRIM(Vorname) <> '' AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_nachname
         CHECK (Nachname = TRIM(Nachname) <> '' AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
@@ -15,6 +16,7 @@ CREATE TABLE KUNDE (
         CHECK (Telefonnummer ~ '^[0-9+() /-]+$')
 );
 
+--Erzeugt Adresstabelle mit sinnvollen constraints
 CREATE TABLE ADRESSE (
     AdresseID SERIAL PRIMARY KEY,
     Strasse TEXT NOT NULL,
@@ -22,15 +24,14 @@ CREATE TABLE ADRESSE (
     Koordinaten geometry(Point,4326), -- EPSG:4326 entspricht WGS 84, dem Koordinatensystem, welches typischerweise für GPS-Koordinaten verwendet wird
     OrtsID integer references ORT NOT NULL,
 
-    -- Beschreibung
     CONSTRAINT check_strasse
         CHECK (Strasse ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ .-]+$'),
 
     CONSTRAINT check_hausnummer
-        CHECK (Hausnummer ~ ^[0-9]+[A-Za-z]?([ /-][0-9A-Za-z]+)?$)
+        CHECK (Hausnummer ~ '^[0-9]+[A-Za-z]?([ /-][0-9A-Za-z]+)?$')
 );
 
-
+--Erzeugt Ortschaftstabelle mit sinnvollen constraints
 CREATE TABLE ORT (
     OrtsID SERIAL PRIMARY KEY,
     PLZ VARCHAR(5) NOT NULL,
@@ -46,6 +47,7 @@ CREATE TABLE ORT (
         UNIQUE (PLZ, Ortsname)
 );
 
+--Erzeugt Lieferauftragstabelle
 CREATE TABLE LIEFERAUFTRAG (
     AuftragsID SERIAL PRIMARY KEY,
     Zugestellt BOOLEAN NOT NULL DEFAULT FALSE,
@@ -55,6 +57,7 @@ CREATE TABLE LIEFERAUFTRAG (
     TourID integer references TOUR
 );
 
+--Erzeugt Tourtabelle
 CREATE TABLE TOUR (
     TourID SERIAL PRIMARY KEY,
     Lieferdatum DATE,
@@ -62,13 +65,14 @@ CREATE TABLE TOUR (
     BotenID integer references BOTE
 );
 
+--Erzeugt Botentabelle mit sinnvollen constraints
 CREATE TABLE BOTE (
     BotenID SERIAL PRIMARY KEY,
     Vorname TEXT,
     Nachname TEXT,
 
     CONSTRAINT check_vorname
-        CHECK (Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
+        CHECK (Vorname = TRIM(Vorname) <> '' AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_nachname
         CHECK (Nachname = TRIM(Nachname) <> '' AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$')
