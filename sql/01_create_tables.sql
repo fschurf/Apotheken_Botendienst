@@ -5,7 +5,7 @@ CREATE TABLE ORT (
     Ortsname VARCHAR(150) NOT NULL,
 
     CONSTRAINT check_PLZ
-        CHECK (PLZ ~ '^[0-9]{5}$' AND PLZ NOT ~ '^00'),
+        CHECK (PLZ ~ '^[0-9]{5}$' AND PLZ !~ '^00'),
 
     CONSTRAINT check_ortsname
         CHECK (Ortsname = TRIM(Ortsname) AND ortsname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ .()/-]+$'),
