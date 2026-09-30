@@ -1,3 +1,13 @@
+-- Alle Tabellen leeren und Identitäten zurücksetzen
+TRUNCATE TABLE
+    KUNDE,
+    ADRESSE,
+    ORT,
+    BOTE,
+    TOUR,
+    LIEFERAUFTRAG
+RESTART IDENTITY CASCADE;
+
 -- TESTDATEN: ORT
 INSERT INTO ORT (PLZ, Ortsname)
 VALUES
