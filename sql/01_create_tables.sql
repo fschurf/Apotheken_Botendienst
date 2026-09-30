@@ -7,10 +7,10 @@ CREATE TABLE KUNDE (
     AdresseID integer references ADRESSE,
 
     CONSTRAINT check_vorname
-        CHECK (Vorname = TRIM(Vorname) <> '' AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
+        CHECK (Vorname = TRIM(Vorname) AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_nachname
-        CHECK (Nachname = TRIM(Nachname) <> '' AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
+        CHECK (Nachname = TRIM(Nachname) AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_telefonnummer
         CHECK (Telefonnummer ~ '^[0-9+() /-]+$')
@@ -68,12 +68,12 @@ CREATE TABLE TOUR (
 --Erzeugt Botentabelle mit sinnvollen constraints
 CREATE TABLE BOTE (
     BotenID SERIAL PRIMARY KEY,
-    Vorname TEXT,
-    Nachname TEXT,
+    Vorname TEXT NOT NULL,
+    Nachname TEXT NOT NULL,
 
     CONSTRAINT check_vorname
-        CHECK (Vorname = TRIM(Vorname) <> '' AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
+        CHECK (Vorname = TRIM(Vorname) AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_nachname
-        CHECK (Nachname = TRIM(Nachname) <> '' AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$')
+        CHECK (Nachname = TRIM(Nachname) AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$')
 );
