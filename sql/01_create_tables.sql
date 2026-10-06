@@ -20,7 +20,6 @@ CREATE TABLE ADRESSE (
     Strasse TEXT NOT NULL,
     Hausnummer TEXT NOT NULL,
     Koordinaten geometry(Point,4326), -- EPSG:4326 entspricht WGS 84, dem Koordinatensystem, welches typischerweise für GPS-Koordinaten verwendet wird
-    PLZ VARCHAR(5) NOT NULL,
     OrtsID integer references ORT NOT NULL,
 
     CONSTRAINT check_strasse
@@ -29,8 +28,6 @@ CREATE TABLE ADRESSE (
     CONSTRAINT check_hausnummer
         CHECK (Hausnummer ~ '^[0-9]+[A-Za-z]?([ /-][0-9A-Za-z]+)?$')
 
-    CONSTRAINT check_PLZ
-        CHECK (PLZ ~ '^[0-9]{5}$' AND PLZ !~ '^00'),
 );
 
 --Erzeugt Kundentabelle mit sinnvollen constraints
