@@ -12,11 +12,36 @@ ueberschrift = ttk.Label(  # Erstellt ein Label-Widget, das Text anzeigt
     text="Apotheken-Botendienst"
 )
 
+
+# PLZ 
+plz_label = ttk.Label(
+    root,
+    text="PLZ:"
+)
 plz_entry = ttk.Entry(root)  # Erstellt ein Entry-Widget, in das der Benutzer Text eingeben kann
 plz_entry.insert(0, "PLZ eingeben...")  # Fügt einen Platzhaltertext hinzu
 
+def plz_geklickt(event):
+    if plz_entry.get() == "PLZ eingeben...":
+        plz_entry.delete(0, tk.END)
+
+plz_entry.bind("<FocusIn>", plz_geklickt)
+
+
+# Ort 
+def ort_suchen():
+    ort_dropdown["values"] = ["Krefeld", "Köln", "Düsseldorf"]
+    ort_dropdown.place(relx=0.09, rely=0.1, anchor="nw")
+button_suchen = ttk.Button(
+    root,
+    text="Ort suchen",
+    command=ort_suchen
+)
+
+# zunächst wird die Combobox nicht angezeigt, da sie erst nach dem Klick auf den Button "Ort suchen" gepackt wird
 ort_dropdown = ttk.Combobox(root)  # Erstellt ein Combobox-Widget, das eine Dropdown-Liste anzeigt
 ort_dropdown['values'] = ('Musterstadt', 'Beispielstadt', 'Teststadt')  # Fügt Werte zur Dropdown-Liste hinzu
+ort_dropdown.set('Ort auswählen')  # Setzt den Standardwert der Combobox
 
 # Funktion zum Beenden der Anwendung
 def quit_app():
@@ -30,8 +55,9 @@ button_quit = ttk.Button(  # Erstellt einen Button zum Beenden der Anwendung
 
 # Packt die Widgets in das Hauptfenster und fügt vertikale Abstände hinzu
 ueberschrift.pack(pady=20) 
-plz_entry.pack(pady=10)
-ort_dropdown.pack(pady=10)
-button_quit.pack(pady=10)
+plz_label.place(relx=0.05, rely=0.053, anchor="nw")
+plz_entry.place(relx=0.09, rely=0.05, anchor="nw")
+button_suchen.place(relx=0.26, rely=0.05, anchor="nw")
+button_quit.place(relx=0.95, rely=0.95, anchor="se")  # Packt den Beenden-Button in die untere rechte Ecke des Fensters
 
 root.mainloop() # Startet die Hauptschleife der Anwendung, die auf Ereignisse wartet und die GUI aktualisiert
