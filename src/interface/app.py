@@ -8,11 +8,17 @@ conn = psycopg.connect(
     port=4321,
     dbname="gis",
     user="gis",
-    password="DEINPASSWORT"
+    password="password"
 )
 
 print("Verbindung erfolgreich!")
 
+# Daten aus der Tabelle "ORT" abrufen
+with conn.cursor() as cur:
+    cur.execute("SELECT OrtsID, PLZ, Ortsname FROM ORT")
+    orte = cur.fetchall()
+
+print(orte)
 
 
 # GUI erstellen
@@ -45,8 +51,14 @@ plz_entry.bind("<FocusIn>", plz_geklickt)
 
 # Ort 
 def ort_suchen():
+    plz = plz_entry.get()  # Holt den eingegebenen PLZ-Wert aus dem Entry-Widget
+    with conn.cursor() as cur:
+        cur.execute("SELECT Ortsname FROM ORT WHERE PLZ = %s", (plz,))  # Führt eine SQL-Abfrage aus, um den Ortsnamen basierend auf der PLZ abzurufen
+        ort = cur.fetchall()  # Holt alle Ergebnisse der Abfrage
+        
     ort_dropdown["values"] = ["Krefeld", "Köln", "Düsseldorf"]
     ort_dropdown.place(relx=0.09, rely=0.1, anchor="nw")
+
 button_suchen = ttk.Button(
     root,
     text="Ort suchen",
