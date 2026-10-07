@@ -1,14 +1,23 @@
+import os
+from dotenv import load_dotenv # Lädt Umgebungsvariablen aus einer .env-Datei
 import psycopg #Psycopg 3
 import tkinter as tk
 from tkinter import ttk # Importiert das ttk-Modul von tkinter, das erweiterte Widgets für die GUI bereitstellt
 
+load_dotenv() # Lädt die Umgebungsvariablen aus der .env-Datei
+host = os.getenv("POSTGRES_HOST") 
+port = os.getenv("POSTGRES_PORT")
+dbname = os.getenv("POSTGRES_DB")
+user = os.getenv("POSTGRES_USER")
+password = os.getenv("POSTGRES_PASSWORD")
+
 # Verbindung zur PostgreSQL-Datenbank herstellen
 conn = psycopg.connect(
-    host="localhost",
-    port=4321,
-    dbname="gis",
-    user="gis",
-    password="password"
+    host=host,
+    port=port,
+    dbname=dbname,
+    user=user,
+    password=password
 )
 
 print("Verbindung erfolgreich!")
