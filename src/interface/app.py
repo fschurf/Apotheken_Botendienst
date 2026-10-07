@@ -1,4 +1,4 @@
-import psycopg
+import psycopg #Psycopg 3
 import tkinter as tk
 from tkinter import ttk # Importiert das ttk-Modul von tkinter, das erweiterte Widgets für die GUI bereitstellt
 
@@ -55,8 +55,8 @@ def ort_suchen():
     with conn.cursor() as cur:
         cur.execute("SELECT Ortsname FROM ORT WHERE PLZ = %s", (plz,))  # Führt eine SQL-Abfrage aus, um den Ortsnamen basierend auf der PLZ abzurufen
         ort = cur.fetchall()  # Holt alle Ergebnisse der Abfrage
-        
-    ort_dropdown["values"] = ["Krefeld", "Köln", "Düsseldorf"]
+
+    ort_dropdown["values"] = [row[0] for row in ort]  # Setzt die Werte der Dropdown-Liste auf die abgerufenen Ortsnamen
     ort_dropdown.place(relx=0.09, rely=0.1, anchor="nw")
 
 button_suchen = ttk.Button(
