@@ -1,6 +1,21 @@
+import psycopg
 import tkinter as tk
 from tkinter import ttk # Importiert das ttk-Modul von tkinter, das erweiterte Widgets für die GUI bereitstellt
 
+# Verbindung zur PostgreSQL-Datenbank herstellen
+conn = psycopg.connect(
+    host="localhost",
+    port=4321,
+    dbname="gis",
+    user="gis",
+    password="DEINPASSWORT"
+)
+
+print("Verbindung erfolgreich!")
+
+
+
+# GUI erstellen
 
 root = tk.Tk() # Erstellt das Hauptfenster der Anwendung
 
