@@ -1,37 +1,12 @@
-import os
-from dotenv import load_dotenv # Lädt Umgebungsvariablen aus einer .env-Datei
-import psycopg #Psycopg 3
 import tkinter as tk
 from tkinter import ttk # Importiert das ttk-Modul von tkinter, das erweiterte Widgets für die GUI bereitstellt
 
-load_dotenv() # Lädt die Umgebungsvariablen aus der .env-Datei
-host = os.getenv("POSTGRES_HOST") 
-port = os.getenv("POSTGRES_PORT")
-dbname = os.getenv("POSTGRES_DB")
-user = os.getenv("POSTGRES_USER")
-password = os.getenv("POSTGRES_PASSWORD")
+from src.database import get_connection
 
-# Verbindung zur PostgreSQL-Datenbank herstellen
-conn = psycopg.connect(
-    host=host,
-    port=port,
-    dbname=dbname,
-    user=user,
-    password=password
-)
-
-print("Verbindung erfolgreich!")
-
-# Daten aus der Tabelle "ORT" abrufen
-with conn.cursor() as cur:
-    cur.execute("SELECT OrtsID, PLZ, Ortsname FROM ORT")
-    orte = cur.fetchall()
-
-print(orte)
+conn = get_connection()  # Stellt eine Verbindung zur Datenbank her
 
 
 # GUI erstellen
-
 root = tk.Tk() # Erstellt das Hauptfenster der Anwendung
 
 root.title("Apotheken-Botendienst")
@@ -62,7 +37,7 @@ plz_entry.bind("<FocusIn>", plz_geklickt)
 def ort_suchen():
     plz = plz_entry.get()  # Holt den eingegebenen PLZ-Wert aus dem Entry-Widget
     with conn.cursor() as cur:
-        cur.execute("SELECT Ortsname FROM ORT WHERE PLZ = %s", (plz,))  # Führt eine SQL-Abfrage aus, um den Ortsnamen basierend auf der PLZ abzurufen
+        cur.execute("SELECT DISTINCT tags->>'addr:city' AS ort FROM polygons WHERE tags->>'addr:city' IS NOT NULL AND tags->>'addr:postcode' = %s", (plz,))  # Führt eine SQL-Abfrage aus, um den Ortsnamen basierend auf der PLZ abzurufen
         ort = cur.fetchall()  # Holt alle Ergebnisse der Abfrage
 
     ort_dropdown["values"] = [row[0] for row in ort]  # Setzt die Werte der Dropdown-Liste auf die abgerufenen Ortsnamen
@@ -81,6 +56,7 @@ ort_dropdown.set('Ort auswählen')  # Setzt den Standardwert der Combobox
 
 # Funktion zum Beenden der Anwendung
 def quit_app():
+    conn.close()  # Schließt die Datenbankverbindung
     root.destroy()  # Zerstört das Hauptfenster und beendet die Anwendung
 
 button_quit = ttk.Button(  # Erstellt einen Button zum Beenden der Anwendung
@@ -88,6 +64,8 @@ button_quit = ttk.Button(  # Erstellt einen Button zum Beenden der Anwendung
     text="Beenden",
     command=quit_app  # Verknüpft den Button mit der quit_app-Funktion
 )
+
+root.protocol("WM_DELETE_WINDOW", quit_app)
 
 # Packt die Widgets in das Hauptfenster und fügt vertikale Abstände hinzu
 ueberschrift.pack(pady=20) 

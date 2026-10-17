@@ -16,3 +16,7 @@ Thumbs.db
 # Temporäre Dateien
 *.tmp
 *.temp
+
+# Python
+__pycache__/
+*.pyc

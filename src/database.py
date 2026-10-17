@@ -10,10 +10,12 @@ user = os.getenv("POSTGRES_USER")
 password = os.getenv("POSTGRES_PASSWORD")
 
 # Verbindung zur PostgreSQL-Datenbank herstellen
-conn = psycopg.connect(
-    host=host,
-    port=port,
-    dbname=dbname,
-    user=user,
-    password=password
-)
+def get_connection():
+    conn = psycopg.connect(
+        host=host,
+        port=port,
+        dbname=dbname,
+        user=user,
+        password=password
+    )
+    return conn
