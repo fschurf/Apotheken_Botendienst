@@ -6,12 +6,14 @@ TRUNCATE TABLE
     BOTE,
     TOUR,
     LIEFERAUFTRAG
-RESTART IDENTITY CASCADE;
+RESTART IDENTITY CASCADE; -- Identitäten zurücksetzen und abhängige Tabellen ebenfalls leeren
+                          -- Die Identitäten werden zurückgesetzt, damit die Testdaten immer die gleichen IDs haben und die Tests konsistent bleiben.
 
 -- TESTDATEN: ORT
 INSERT INTO ORT (PLZ, Ortsname)
 VALUES
     ('47807', 'Krefeld'),
+    ('47807', 'Teststadt'),
     ('40225', 'Düsseldorf'),
     ('50667', 'Köln');
 
@@ -21,7 +23,6 @@ VALUES
     ('Musterstraße', '1', ST_SetSRID(ST_MakePoint(6.5667, 51.3333), 4326), 1),
     ('Beispielweg', '2A', ST_SetSRID(ST_MakePoint(6.7833, 51.2167), 4326), 2),
     ('Testallee', '3B', ST_SetSRID(ST_MakePoint(6.9500, 50.9333), 4326), 3);
-    -- evtl Trigger bauen damit man nur PLZ angeben muss?
 
 -- TESTDATEN: KUNDE
 INSERT INTO KUNDE (Vorname, Nachname, Telefonnummer, AdresseID)
