@@ -20,11 +20,24 @@ def test_get_distanz_matrix():
     assert len(matrix["distances"]) == len(locations)
     assert len(matrix["durations"]) == len(locations)
 
+    for row in matrix["distances"]:
+        assert len(row) == len(locations)
+
+    for row in matrix["durations"]:
+        assert len(row) == len(locations)
+
+    for i in range(len(locations)):
+        assert matrix["distances"][i][i] == 0  # Die Distanz von einem Ort zu sich selbst sollte 0 sein
+        assert matrix["durations"][i][i] == 0  # Die Dauer von einem Ort zu sich selbst sollte 0 sein
+
     # Ausgabe der Distanz- und Dauer-Matrizen
     print("\nStraßenentfernungen (in Metern):")
     for row in matrix["distances"]:
-        print(row)
+        print(row) 
 
     print("\nFahrzeiten (in Sekunden):")
     for row in matrix["durations"]:
         print(row)
+
+## siehe Überlegungen.txt
+
