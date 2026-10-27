@@ -50,3 +50,54 @@ JOIN road_nodes end_node
 CREATE INDEX road_edges_source_idx ON road_edges(source); -- Erstellen eines Indexes auf der Startknoten-Spalte, um Abfragen zu beschleunigen
 CREATE INDEX road_edges_target_idx ON road_edges(target); -- Erstellen eines Indexes auf der Endknoten-Spalte, um Abfragen zu beschleunigen
 CREATE INDEX road_edges_geom_idx ON road_edges USING GIST(geom); -- Erstellen eines GIST-Index für die Geometriespalte, um räumliche Abfragen zu beschleunigen
+
+-- Erstellen der Tabelle für mit dem Fahrrad befahrbare Wege entsprechend welcher Richtung sie befahrbar sind
+-- Berücksichtigt noch nicht alle Zugangsregeln (z.B. access=private etc.)
+-- Bem.: Zahl der gerichteten Kanten ist (möglicherweise) höher als die der ursprünglichen Straßenwege, da gerichtete in beide Richtungen befahrbare Straßen zwei Kanten erzeugen
+DROP TABLE IF EXISTS bicycle_edges;
+
+CREATE TABLE bicycle_edges AS
+WITH directions AS (
+    SELECT
+        way_id,
+        source,
+        target,
+        length_m,
+        highway,
+        geom,
+        CASE
+            WHEN oneway_bicycle = 'no' THEN 'both'
+            WHEN oneway_bicycle = 'yes' THEN 'forward'
+            WHEN oneway = '-1' THEN 'reverse'   -- Einbahnstraße entgegen der gespeicherten Geometrie
+            WHEN oneway = 'yes' THEN 'forward'
+            ELSE 'both'
+        END AS direction
+    FROM road_edges
+)
+SELECT
+    way_id,
+    source,
+    target,
+    length_m,
+    highway,
+    geom
+FROM directions
+WHERE direction IN ('forward', 'both')
+
+UNION ALL
+
+SELECT
+    way_id,
+    target AS source,
+    source AS target,
+    length_m,
+    highway,
+    ST_Reverse(geom) AS geom
+FROM directions
+WHERE direction IN ('reverse', 'both');
+
+CREATE INDEX bicycle_edges_source_idx   -- Erstellen eines Indexes auf der Startknoten-Spalte, um Abfragen zu beschleunigen
+    ON bicycle_edges(source);
+
+CREATE INDEX bicycle_edges_target_idx   -- Erstellen eines Indexes auf der Endknoten-Spalte, um Abfragen zu beschleunigen
+    ON bicycle_edges(target);
