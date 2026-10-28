@@ -95,6 +95,7 @@ def nearest_neighbor(graph, start, stops):
 
     tour = [start]  # Beginnt die Tour am Startknoten
     current = start # Aktueller Standort
+    total_distance = 0.0
 
     # Für jeden offenen Stopp die kürzeste Distanz vom aktuellen Standort berechnen (Dijkstra)
     # Solange bis alle Stopps besucht
@@ -114,6 +115,7 @@ def nearest_neighbor(graph, start, stops):
         if nearest_stop is None or shortest_distance == float("inf"):
             raise ValueError("Mindestens ein Stopp ist vom aktuellen Standort nicht erreichbar.")
 
+        total_distance += shortest_distance
         tour.append(nearest_stop)
         unvisited.remove(nearest_stop)
         current = nearest_stop
@@ -124,6 +126,7 @@ def nearest_neighbor(graph, start, stops):
     if distance == float("inf"):
         raise ValueError("Der Startknoten ist nicht mehr erreichbar.")
 
+    total_distance += distance
     tour.append(start)
 
-    return tour
+    return tour, total_distance

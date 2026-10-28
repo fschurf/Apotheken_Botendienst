@@ -48,14 +48,17 @@ def test_nearest_neighbor():
     start = 1
     stops = [2, 3, 4]
 
-    tour = nearest_neighbor(graph, start, stops)
+    tour, total_distance = nearest_neighbor(graph, start, stops)
 
     # print(f"Nearest-Neighbor-Tour: {tour}")
+    # print(f"Distanz: {total_distance}")
 
     assert tour[0] == start
     assert tour[-1] == start
     assert set(tour[1:-1]) == set(stops)
     assert len(tour) == len(stops) + 2
+    # assert total_distance > 0
+    assert total_distance == 460.0              # Distanz für den Beispielgraphen
 
 
 
