@@ -82,3 +82,48 @@ def dijkstra(graph, start, ziel):
     weg.reverse()       # Der Weg wird rückwärts konstruiert, dementsprechend muss er umgedreht werden
 
     return distanzen[ziel], weg     # Rückgabe: kürzeste Entfernung zum Ziel, Liste der Knoten auf der Route
+
+
+# Erstellt eine Tour mit der Nearest-Neighbor-Heuristik
+# graph: Straßennetz als Graph
+# start: Startknoten, z. B. die Apotheke
+# stops: Liste der Lieferstopp-Knoten
+def nearest_neighbor(graph, start, stops):
+
+    unvisited = set(stops) # Alle noch nicht besuchten Stopps (set ermöglicht einfaches entfernen)
+    unvisited.discard(start)    # Start aus nicht besuchten Stopps entfernen, falls enthalten                                   EVTL entfernen
+
+    tour = [start]  # Beginnt die Tour am Startknoten
+    current = start # Aktueller Standort
+
+    # Für jeden offenen Stopp die kürzeste Distanz vom aktuellen Standort berechnen (Dijkstra)
+    # Solange bis alle Stopps besucht
+    while unvisited:
+        nearest_stop = None
+        shortest_distance = float("inf")
+
+        for stop in unvisited:
+            distance, _ = dijkstra(graph, current, stop) 
+
+            # Stopp mit kürzester Entfernung auswählen
+            if distance < shortest_distance:
+                shortest_distance = distance
+                nearest_stop = stop
+
+        # Kein weiterer Stopp erreichbar
+        if nearest_stop is None or shortest_distance == float("inf"):
+            raise ValueError("Mindestens ein Stopp ist vom aktuellen Standort nicht erreichbar.")
+
+        tour.append(nearest_stop)
+        unvisited.remove(nearest_stop)
+        current = nearest_stop
+
+    # Rückfahrt zum Startknoten hinzufügen
+    distance, _ = dijkstra(graph, current, start)
+
+    if distance == float("inf"):
+        raise ValueError("Der Startknoten ist nicht mehr erreichbar.")
+
+    tour.append(start)
+
+    return tour

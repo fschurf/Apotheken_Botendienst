@@ -1,16 +1,16 @@
-from src.routing import load_graph, dijkstra
+from src.routing import load_graph, dijkstra, nearest_neighbor
 
 def test_load_graph():
     graph = load_graph()
 
-    print(f"Graph geladen: {len(graph)} Startknoten")
+    # print(f"Graph geladen: {len(graph)} Startknoten")
 
     assert len(graph) > 0, "Der Graph ist leer."
 
     # Prüfen, ob mindestens eine Kante vorhanden ist
     anzahl_kanten = sum(len(nachbarn) for nachbarn in graph.values())
 
-    print(f"Anzahl gerichteter Kanten: {anzahl_kanten}")
+    # print(f"Anzahl gerichteter Kanten: {anzahl_kanten}")
 
     assert anzahl_kanten > 0, "Der Graph enthält keine Kanten."
 
@@ -18,7 +18,7 @@ def test_load_graph():
     start = next(iter(graph))
     ziel, laenge = graph[start][0]
 
-    print(f"Beispielkante: {start} -> {ziel}, {laenge:.2f} m")
+    # print(f"Beispielkante: {start} -> {ziel}, {laenge:.2f} m")
 
 def test_dijkstra():
     # Künstlicher Graph mit drei Knoten
@@ -33,7 +33,30 @@ def test_dijkstra():
     assert entfernung == 150.0
     assert weg == [1, 2, 3]
 
-    print("Dijkstra-Test erfolgreich!")
+    # print("Dijkstra-Test erfolgreich!")
+
+
+def test_nearest_neighbor():
+    # Künstliches Straßennetz mit gerichteten Kanten
+    graph = {
+        1: [(2, 100.0), (3, 300.0)],
+        2: [(1, 100.0), (3, 50.0), (4, 200.0)],
+        3: [(1, 300.0), (2, 50.0), (4, 80.0)],
+        4: [(2, 200.0), (3, 80.0)]
+    }
+
+    start = 1
+    stops = [2, 3, 4]
+
+    tour = nearest_neighbor(graph, start, stops)
+
+    # print(f"Nearest-Neighbor-Tour: {tour}")
+
+    assert tour[0] == start
+    assert tour[-1] == start
+    assert set(tour[1:-1]) == set(stops)
+    assert len(tour) == len(stops) + 2
+
 
 
 if __name__ == "__main__":
