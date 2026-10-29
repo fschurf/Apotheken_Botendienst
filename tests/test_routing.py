@@ -90,7 +90,7 @@ def test_nearest_neighbor_return_path():
     assert tour == [1, 2, 1]
     assert total_distance == 22.0
 
-# Mindestens ein Lieferstopp ist nicht erreichbar
+# Mindestens ein Lieferstopp ist nicht erreichbar in Nearest Neighbor
 def test_nearest_neighbor_unreachable_stop():
     graph = {
         1: [(2, 10.0)],
@@ -100,3 +100,15 @@ def test_nearest_neighbor_unreachable_stop():
 
     with pytest.raises(ValueError):
         nearest_neighbor(graph, 1, [2, 3])
+
+# Leere Stoppliste
+def test_nearest_neighbor_no_stops():
+    graph = {
+        1: [(2, 10.0)],
+        2: []
+    }
+
+    tour, total_distance = nearest_neighbor(graph, 1, [])
+
+    assert tour == [1, 1]
+    assert total_distance == 0.0
