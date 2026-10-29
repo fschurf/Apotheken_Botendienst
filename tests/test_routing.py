@@ -112,3 +112,13 @@ def test_nearest_neighbor_no_stops():
 
     assert tour == [1, 1]
     assert total_distance == 0.0
+
+# Startpunkt nicht im Graph
+def test_nearest_neighbor_start_not_in_graph():
+    graph = {
+        1: [(2, 10.0)],
+        2: []
+    }
+
+    with pytest.raises(ValueError):
+        nearest_neighbor(graph, 99, [2])
