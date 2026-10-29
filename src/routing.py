@@ -6,7 +6,7 @@ from src.database import get_connection
 # Lädt das Straßennetz aus PostgreSQL und erstellt einen gerichteten Graphen
 def load_graph():
 
-    graph = defaultdict(list)       # Erstellt ein Dictionary, das automatisch leere Listen ui den Schlüsseln anlegt (Schlüssel = Startknoten, Liste = Nachbarn)
+    graph = defaultdict(list)       # Erstellt ein Dictionary, das automatisch leere Listen in den Schlüsseln anlegt (Schlüssel = Startknoten, Liste = Nachbarn)
 
     with get_connection() as conn:  # Verbindung zur Datenbank
         with conn.cursor() as cur:
@@ -65,7 +65,7 @@ def dijkstra(graph, start, ziel):
                     queue, (neue_distanz, nachbar)  
                 )
 
-    # Falls es keinen Weg zum Ziel gibt wird '(float("inf"), [])' zurückgegeben (Distanz unednlich, keine rekonstruierte Route)
+    # Falls es keinen Weg zum Ziel gibt wird '(float("inf"), [])' zurückgegeben (Distanz unendlich, keine rekonstruierte Route)
     if ziel not in distanzen:  
         return float("inf"), []
 
@@ -89,9 +89,11 @@ def dijkstra(graph, start, ziel):
 # start: Startknoten, z. B. die Apotheke
 # stops: Liste der Lieferstopp-Knoten
 def nearest_neighbor(graph, start, stops):
+    if start not in graph:
+        raise ValueError(f"Startknoten {start} nicht im Graphen gefunden.")
 
     unvisited = set(stops) # Alle noch nicht besuchten Stopps (set ermöglicht einfaches entfernen)
-    unvisited.discard(start)    # Start aus nicht besuchten Stopps entfernen, falls enthalten                                   EVTL entfernen
+    unvisited.discard(start)    # Start aus nicht besuchten Stopps entfernen, falls enthalten
 
     tour = [start]  # Beginnt die Tour am Startknoten
     current = start # Aktueller Standort

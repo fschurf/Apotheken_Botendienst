@@ -122,3 +122,13 @@ def test_nearest_neighbor_start_not_in_graph():
 
     with pytest.raises(ValueError):
         nearest_neighbor(graph, 99, [2])
+
+# Startknoten nicht im Graph und leere Stoppliste
+def test_nearest_neighbor_missing_start_no_stops():
+    graph = {
+        1: [(2, 10.0)],
+        2: []
+    }
+
+    with pytest.raises(ValueError):
+        nearest_neighbor(graph, 99, [])
