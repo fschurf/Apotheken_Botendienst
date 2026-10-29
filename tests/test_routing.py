@@ -1,3 +1,4 @@
+import pytest
 from src.routing import load_graph, dijkstra, nearest_neighbor
 
 def test_load_graph():
@@ -35,6 +36,19 @@ def test_dijkstra():
 
     # print("Dijkstra-Test erfolgreich!")
 
+# Test für nicht erreichbaren Knoten mit Dijkstra
+def test_dijkstra_unreachable_target():
+    graph = {
+        1: [(2, 10.0)],
+        2: [],
+        3: []
+    }
+
+    entfernung, weg = dijkstra(graph, 1, 3)
+
+    assert entfernung == float("inf")
+    assert weg == []
+
 
 def test_nearest_neighbor():
     # Künstliches Straßennetz mit gerichteten Kanten
@@ -55,13 +69,34 @@ def test_nearest_neighbor():
 
     assert tour[0] == start
     assert tour[-1] == start
+    assert tour == [1, 2, 3, 4, 1]
     assert set(tour[1:-1]) == set(stops)
     assert len(tour) == len(stops) + 2
     # assert total_distance > 0
     assert total_distance == 460.0              # Distanz für den Beispielgraphen
 
+# Prüft, ob Rundtour korrekt berechnet wird, obwohl der Rückweg über einen zusätzlichen Knoten führt
+def test_nearest_neighbor_return_path():
+    graph = {
+        1: [(2, 10.0)],
+        2: [(3, 5.0)],
+        3: [(1, 7.0)]
+    }
 
+    tour, total_distance = nearest_neighbor(
+        graph, 1, [2]
+    )
 
-if __name__ == "__main__":
-    test_load_graph()
-    test_dijkstra()
+    assert tour == [1, 2, 1]
+    assert total_distance == 22.0
+
+# Mindestens ein Lieferstopp ist nicht erreichbar
+def test_nearest_neighbor_unreachable_stop():
+    graph = {
+        1: [(2, 10.0)],
+        2: [],
+        3: []
+    }
+
+    with pytest.raises(ValueError):
+        nearest_neighbor(graph, 1, [2, 3])
