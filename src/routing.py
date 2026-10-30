@@ -95,7 +95,8 @@ def nearest_neighbor(graph, start, stops):
     unvisited = set(stops) # Alle noch nicht besuchten Stopps (set ermöglicht einfaches entfernen)
     unvisited.discard(start)    # Start aus nicht besuchten Stopps entfernen, falls enthalten
 
-    tour = [start]  # Beginnt die Tour am Startknoten
+    tour = [start]  # Beginnt die Tour am Startknoten; enthält nur die Reihnfolge der Stopps
+    full_route = [start]    # Beginnt die Tour am Startknoten; enthält alle Knoten der Tour
     current = start # Aktueller Standort
     total_distance = 0.0
 
@@ -104,31 +105,37 @@ def nearest_neighbor(graph, start, stops):
     while unvisited:
         nearest_stop = None
         shortest_distance = float("inf")
+        shortest_path = []
 
         for stop in unvisited:
-            distance, _ = dijkstra(graph, current, stop) 
+            distance, path = dijkstra(graph, current, stop) 
 
             # Stopp mit kürzester Entfernung auswählen
             if distance < shortest_distance:
                 shortest_distance = distance
                 nearest_stop = stop
+                shortest_path = path
 
         # Kein weiterer Stopp erreichbar
         if nearest_stop is None or shortest_distance == float("inf"):
             raise ValueError("Mindestens ein Stopp ist vom aktuellen Standort nicht erreichbar.")
 
+        # Entfernung und vollständigen Straßenverlauf
         total_distance += shortest_distance
+        full_route.extend(shortest_path[1:])    # [1:] damit der knoten nicht doppelt in der Liste ist (Bsp.: [1,2,3] und [3,4,5] werde so zu [1,2,3,4,5])
+
         tour.append(nearest_stop)
         unvisited.remove(nearest_stop)
         current = nearest_stop
 
     # Rückfahrt zum Startknoten hinzufügen
-    distance, _ = dijkstra(graph, current, start)
+    distance, return_path = dijkstra(graph, current, start)
 
     if distance == float("inf"):
         raise ValueError("Der Startknoten ist nicht mehr erreichbar.")
 
     total_distance += distance
+    full_route.extend(return_path[1:])
     tour.append(start)
 
-    return tour, total_distance
+    return tour, full_route, total_distance

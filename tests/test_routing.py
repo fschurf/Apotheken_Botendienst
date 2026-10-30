@@ -62,7 +62,7 @@ def test_nearest_neighbor():
     start = 1
     stops = [2, 3, 4]
 
-    tour, total_distance = nearest_neighbor(graph, start, stops)
+    tour, full_route, total_distance = nearest_neighbor(graph, start, stops)
 
     # print(f"Nearest-Neighbor-Tour: {tour}")
     # print(f"Distanz: {total_distance}")
@@ -83,7 +83,7 @@ def test_nearest_neighbor_return_path():
         3: [(1, 7.0)]
     }
 
-    tour, total_distance = nearest_neighbor(
+    tour, full_route, total_distance = nearest_neighbor(
         graph, 1, [2]
     )
 
@@ -108,7 +108,7 @@ def test_nearest_neighbor_no_stops():
         2: []
     }
 
-    tour, total_distance = nearest_neighbor(graph, 1, [])
+    tour, full_route, total_distance = nearest_neighbor(graph, 1, [])
 
     assert tour == [1, 1]
     assert total_distance == 0.0
@@ -132,3 +132,23 @@ def test_nearest_neighbor_missing_start_no_stops():
 
     with pytest.raises(ValueError):
         nearest_neighbor(graph, 99, [])
+
+def test_nearest_neighbor_full_route():
+    graph = {
+        1: [(2, 10.0)],
+        2: [(3, 5.0)],
+        3: [(4, 8.0)],
+        4: [(5, 4.0)],
+        5: [(1, 7.0)]
+    }
+
+    start = 1
+    stops = [3, 5]
+
+    tour, full_route, total_distance = nearest_neighbor(graph, start, stops)
+
+    assert tour == [1, 3, 5, 1]                 # Tour enthält nur Start und Lieferpunkte
+
+    assert full_route == [1, 2, 3, 4, 5, 1]     # Full_route enthält alle betretenen Knoten
+
+    assert total_distance == 34.0
