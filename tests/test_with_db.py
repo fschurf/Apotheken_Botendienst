@@ -2,7 +2,6 @@ from src.database import get_connection
 from src.routing import load_graph, get_nearest_road_node, get_route_between_addresses
 
 # Testadressen
-# Entsprechend der Datenlage muss gegebenenfalls "Düsseldorf" geändert werden
 def get_test_addresses(conn):
     query = """
         SELECT adresseid
@@ -18,7 +17,7 @@ def get_test_addresses(conn):
         results = cursor.fetchall()
 
     if len(results) < 2:
-        raise ValueError("Es werden mindestens zwei Düsseldorfer Adressen benötigt.")
+        raise ValueError("Es werden mindestens zwei Adressen benötigt.")
 
     return results[0][0], results[1][0]
 
@@ -111,8 +110,8 @@ def test_get_route_between_addresses():
         assert len(street_names) <= len(path) - 1
         assert len(street_names) > 0
 
-        print(f"Distanz: {distance} m")
-        print(f"Straßennamen: {street_names}")
+        #print(f"Distanz: {distance} m")
+        #print(f"Straßennamen: {street_names}")
 
 
     finally:
