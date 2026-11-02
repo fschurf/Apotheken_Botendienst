@@ -1,5 +1,5 @@
 --Erzeugt Ortschaftstabelle mit sinnvollen constraints
-CREATE TABLE ORT (
+CREATE OR REPLACE TABLE ORT (
     OrtsID SERIAL PRIMARY KEY,
     PLZ VARCHAR(5) NOT NULL,
     Ortsname VARCHAR(150) NOT NULL,
@@ -15,7 +15,7 @@ CREATE TABLE ORT (
 );
 
 --Erzeugt Adresstabelle mit sinnvollen constraints
-CREATE TABLE ADRESSE (
+CREATE OR REPLACE TABLE ADRESSE (
     AdresseID SERIAL PRIMARY KEY,
     Strasse TEXT NOT NULL,
     Hausnummer TEXT NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE ADRESSE (
 );
 
 --Erzeugt Kundentabelle mit sinnvollen constraints
-CREATE TABLE KUNDE (
+CREATE OR REPLACE TABLE KUNDE (
     KundenID SERIAL PRIMARY KEY,
     Vorname TEXT,
     Nachname TEXT NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE KUNDE (
 );
 
 --Erzeugt Botentabelle mit sinnvollen constraints
-CREATE TABLE BOTE (
+CREATE OR REPLACE TABLE BOTE (
     BotenID SERIAL PRIMARY KEY,
     Vorname TEXT NOT NULL,
     Nachname TEXT NOT NULL,
@@ -62,7 +62,7 @@ CREATE TABLE BOTE (
 );
 
 --Erzeugt Tourtabelle
-CREATE TABLE TOUR (
+CREATE OR REPLACE TABLE TOUR (
     TourID SERIAL PRIMARY KEY,
     Lieferdatum DATE,
     Beendet BOOLEAN NOT NULL DEFAULT FALSE,
@@ -70,7 +70,7 @@ CREATE TABLE TOUR (
 );
 
 --Erzeugt Lieferauftragstabelle
-CREATE TABLE LIEFERAUFTRAG (
+CREATE OR REPLACE TABLE LIEFERAUFTRAG (
     AuftragsID SERIAL PRIMARY KEY,
     Zugestellt BOOLEAN NOT NULL DEFAULT FALSE,
     Auftragsdatum DATE NOT NULL DEFAULT CURRENT_DATE,

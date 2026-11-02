@@ -79,3 +79,23 @@ WHERE
             'permissive'
         )
     );
+
+
+-- Straßennetzknoten zu Adresse finden
+-- suche nächstgelegenen Knoten aus road_nodes
+CREATE OR REPLACE FUNCTION find_nearest_road_node(
+address_id BIGINT
+)
+RETURNS BIGINT
+LANGUAGE SQL
+AS $$
+    SELECT rn.node_id
+    FROM ADRESSE a
+    CROSS JOIN LATERAL (
+        SELECT node_id
+        FROM road_nodes
+        ORDER BY geom <-> ST_Transform(a.koordinaten, 25832)  -- Später ändern zu <-> ST_Transform(a.koordinaten, 25832), sobald die Transformation schon in dem Datensatz passiert
+        LIMIT 1
+    ) rn
+    WHERE a.adresseID = address_id;
+$$;

@@ -1,3 +1,34 @@
+-- Neue Testdaten für die Datenbanktests basierrend auf echten Daten
+-- Müssen beim Neuaufbau der Datenbank eventuell an den neuen Stand der Datenbank angepasst werden, da sich die Daten in der OSM-Datenbank ändern können
+-- Reale Testadresse 1: Rathaus Düsseldorf
+-- Reale Testadresse 2: Düsseldorf Hauptbahnhof
+
+WITH test_addresses (strasse, hausnummer, plz, lon, lat) AS (
+    VALUES
+        ('Marktplatz', '2', '40213', 6.77158, 51.22598),
+        ('Konrad-Adenauer-Platz', '14', '40210', 6.79283, 51.22013)
+)
+INSERT INTO adresse (strasse, hausnummer, koordinaten, ortsid)
+SELECT
+    t.strasse,
+    t.hausnummer,
+    ST_SetSRID(ST_MakePoint(t.lon, t.lat), 4326),       -- Setzt die Koordinaten in das SRID 4326 (WGS 84) (Längengrad, Breitengrad)
+    o.ortsid
+FROM test_addresses t
+JOIN ort o
+    ON o.plz = t.plz
+   AND o.ortsname = 'Düsseldorf'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM adresse a
+    WHERE a.strasse = t.strasse
+      AND a.hausnummer = t.hausnummer
+      AND a.ortsid = o.ortsid
+);
+
+-- Ursprüngliche Testdaten.
+-- Werden weggelassen, um neuaufgebaute Datenbank nicht mit alten Testdaten zu füllen, die nicht mehr aktuell sind
+/*
 -- Alle Tabellen leeren und Identitäten zurücksetzen
 TRUNCATE TABLE
     KUNDE,
@@ -51,3 +82,5 @@ VALUES
     (1, TRUE, FALSE, 1, 1),
     (2, FALSE, TRUE, 2, 2),
     (3, TRUE, FALSE, 3, 3);
+
+*/

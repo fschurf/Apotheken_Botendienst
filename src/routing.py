@@ -139,3 +139,87 @@ def nearest_neighbor(graph, start, stops):
     tour.append(start)
 
     return tour, full_route, total_distance
+
+
+# Findet den nächstgelegenen Straßennetz-Knoten zu einer Adresse
+def get_nearest_road_node(conn, address_id):
+    query = """SELECT find_nearest_road_node(%s);"""
+
+    with conn.cursor() as cursor:
+        cursor.execute(query, (address_id,))
+        result = cursor.fetchone()
+
+    if result is None or result[0] is None:
+        raise ValueError(
+            f"Kein Straßennetz-Knoten für Adresse {address_id} gefunden."
+        )
+
+    return result[0]
+
+# Gibt die Namen der Straßen von der Strecke aus
+def get_street_names(conn, path):
+    # Prüfen, ob die Route mindestens zwei Knoten enthält
+    # Eine Straßenverbindung besteht immer aus mindestens zwei Knoten
+    if len(path) < 2:
+        return []
+
+    # SQL-Abfrage: Straßenabschnitte anhand ihrer Start- und Zielknoten suchen
+    # Die Straßennamen werden aus der Tabelle bicycle_edges ausgelesen
+    # Bem.: UNNEST(%s::bigint[], %s::bigint[]) nimmt zwei eindimensionale Arrays vom Typ bigint[] entgegen und expandiert sie nebeneinander in separate Spalten derselben Zeilen.
+    query = """
+        SELECT source, target, name
+        FROM bicycle_edges
+        WHERE (source, target) IN (
+            SELECT * FROM UNNEST(%s::bigint[], %s::bigint[])
+        );
+    """
+
+    sources = path[:-1]     # Alle Knoten außer dem letzten bilden die Startknoten der Straßenabschnitte
+    targets = path[1:]      # Alle Knoten außer dem ersten bilden die Zielknoten der Straßenabschnitte
+
+     # SQL-Abfrage mit den Start- und Zielknoten ausführen
+    with conn.cursor() as cursor:
+        cursor.execute(query, (sources, targets))
+        results = cursor.fetchall()     # Ergebnisse aus der Datenbank abrufen
+    
+    # Dictionary erstellen, um Straßennamen anhand der Knoten zuzuordnen
+    street_dict = {}
+
+    for source, target, name in results:
+        street_dict[(source, target)] = name
+
+    # Straßennamen in der Reihenfolge der berechneten Route speichern
+    street_names = []
+
+    for source, target in zip(sources, targets):
+
+        # Straßennamen für die aktuelle Knotenverbindung abrufen
+        name = street_dict.get((source, target))
+
+        # Falls kein Straßenname vorhanden ist, Ersatztext verwenden
+        if name is None:
+            name = "Unbenannte Straße"
+
+        # Nur hinzufügen, wenn sich der Straßenname geändert hat
+        # Verhindert doppelte Einträge für aufeinanderfolgende Knoten auf derselben Straße
+        if not street_names or street_names[-1] != name:
+            street_names.append(name)
+
+    # Geordnete Liste der Straßennamen zurückgeben
+    return street_names
+
+
+# Route zwischen zwei Adressen mit Straßennamen
+def get_route_between_addresses(conn, graph, start_address_id, ziel_address_id):
+    # Start- und Zieladresse auf die nächstgelegenen Straßennetz-Knoten abbilden
+    start_node = get_nearest_road_node(conn, start_address_id)
+    ziel_node = get_nearest_road_node(conn, ziel_address_id)
+
+    # Kürzesten Weg zwischen den beiden Knoten berechnen
+    distance, path = dijkstra(graph, start_node, ziel_node)
+
+    # Straßennamen entlang der berechneten Route ermitteln
+    street_names = get_street_names(conn, path)
+
+    # Entfernung, Knotenpfad und Straßennamen zurückgeben
+    return distance, path, street_names

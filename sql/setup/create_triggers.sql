@@ -1,6 +1,7 @@
 -- CREATE FUNCTIONS --
 
-CREATE FUNCTION set_OrtsID_from_PLZ()
+-- Spalte PLZ existiert in Adresse nicht mehr, daher wird die Funktion und der Trigger nicht mehr benötigt
+/*CREATE OR REPLACE FUNCTION set_OrtsID_from_PLZ()
 RETURNS TRIGGER AS $$
 BEGIN
 
@@ -15,11 +16,13 @@ BEGIN
 
     RETURN NEW;
 END;
+$$ LANGUAGE plpgsql;
 
 -- CREATE TRIGGERS --
 
-CREATE TRIGGER PLZ_zu_OrtsID
+CREATE OR REPLACE TRIGGER PLZ_zu_OrtsID
     BEFORE INSERT ON ADRESSE
     FOR EACH ROW
     EXECUTE FUNCTION set_OrtsID_from_PLZ();
     
+*/

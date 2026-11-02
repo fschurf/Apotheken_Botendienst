@@ -4,19 +4,24 @@
 DROP TABLE IF EXISTS road_nodes;
 
 CREATE TABLE road_nodes AS
-WITH endpoints AS (
-    SELECT ST_StartPoint(geom) AS geom
-    FROM bicycle_ways
-
-    UNION
-
-    SELECT ST_EndPoint(geom) AS geom
-    FROM bicycle_ways
+WITH way_nodes AS (
+    SELECT
+        (node.value)::BIGINT AS node_id,
+        ST_PointN(
+            l.geom,
+            node.ordinality::INTEGER
+        )::geometry(Point, 25832) AS geom
+    FROM lines l
+    CROSS JOIN LATERAL
+        jsonb_array_elements_text(l.nodes)
+        WITH ORDINALITY AS node(value, ordinality)
+    WHERE l.tags ? 'highway'
 )
-SELECT
-    ROW_NUMBER() OVER () AS node_id,
-    geom::geometry(Point, 3857) AS geom -- Konvertieren der Geometrie in den SRID 3857 (Web Mercator) für konsistente räumliche Abfragen
-FROM endpoints;
+SELECT DISTINCT ON (node_id)
+    node_id,
+    geom
+FROM way_nodes
+ORDER BY node_id;
 
 ALTER TABLE road_nodes
     ADD PRIMARY KEY (node_id);
@@ -26,30 +31,57 @@ CREATE INDEX road_nodes_geom_idx
     USING GIST (geom); -- Erstellen eines GIST-Index für die Geometriespalte, um räumliche Abfragen zu beschleunigen
 
 
+
 -- Erstellen der Tabelle für Straßenkanten basierend auf den Fahrradwegen und deren Start- und Endpunkten
-DROP TABLE IF EXISTS road_edges;
+DROP TABLE IF EXISTS road_edges CASCADE;
 
 CREATE TABLE road_edges AS
+WITH way_nodes AS (
+    SELECT
+        l.way_id,
+        l.tags,
+        l.geom,
+        (node.value)::BIGINT AS node_id,
+        node.ordinality AS position
+    FROM lines l
+    CROSS JOIN LATERAL
+        jsonb_array_elements_text(l.nodes)
+        WITH ORDINALITY AS node(value, ordinality)
+    WHERE l.tags ? 'highway'
+),
+segments AS (
+    SELECT
+        n1.way_id,
+        n1.node_id AS source,
+        n2.node_id AS target,
+        n1.tags,
+        ST_MakeLine(
+            ST_PointN(n1.geom, n1.position::INTEGER),
+            ST_PointN(n1.geom, (n1.position + 1)::INTEGER)
+        ) AS geom
+    FROM way_nodes n1
+    JOIN way_nodes n2
+        ON n1.way_id = n2.way_id
+        AND n2.position = n1.position + 1
+)
 SELECT
-    w.way_id,
-    start_node.node_id AS source,
-    end_node.node_id AS target,
-    ST_Length(ST_Transform(w.geom, 25832)) AS length_m, -- Berechnung der Länge in Metern unter Verwendung des SRID 25832 (UTM Zone 32N)
-    w.tags ->> 'highway' AS highway,
-    w.tags ->> 'oneway' AS oneway,
-    w.tags ->> 'oneway:bicycle' AS oneway_bicycle,
-    w.tags ->> 'bicycle' AS bicycle,
-    w.tags ->> 'access' AS access,
-    w.geom
-FROM bicycle_ways w
-JOIN road_nodes start_node
-    ON ST_Equals(start_node.geom, ST_StartPoint(w.geom)) -- Verknüpfen der Startpunkte der Fahrradwege mit den Straßenknoten
-JOIN road_nodes end_node
-    ON ST_Equals(end_node.geom, ST_EndPoint(w.geom)); -- Verknüpfen der Endpunkte der Fahrradwege mit den Straßenknoten
+    way_id,
+    source,
+    target,
+    ST_Length(geom) AS length_m,
+    tags ->> 'highway' AS highway,
+    tags ->> 'name' AS name,
+    tags ->> 'oneway' AS oneway,
+    tags ->> 'oneway:bicycle' AS oneway_bicycle,
+    tags ->> 'bicycle' AS bicycle,
+    tags ->> 'access' AS access,
+    geom
+FROM segments;
 
-CREATE INDEX road_edges_source_idx ON road_edges(source); -- Erstellen eines Indexes auf der Startknoten-Spalte, um Abfragen zu beschleunigen
-CREATE INDEX road_edges_target_idx ON road_edges(target); -- Erstellen eines Indexes auf der Endknoten-Spalte, um Abfragen zu beschleunigen
-CREATE INDEX road_edges_geom_idx ON road_edges USING GIST(geom); -- Erstellen eines GIST-Index für die Geometriespalte, um räumliche Abfragen zu beschleunigen
+CREATE INDEX road_edges_source_idx ON road_edges(source);
+CREATE INDEX road_edges_target_idx ON road_edges(target);
+CREATE INDEX road_edges_geom_idx ON road_edges USING GIST(geom);
+
 
 -- Erstellen der Tabelle für mit dem Fahrrad befahrbare Wege entsprechend welcher Richtung sie befahrbar sind
 -- Berücksichtigt noch nicht alle Zugangsregeln (z.B. access=private etc.)
@@ -64,6 +96,7 @@ WITH directions AS (
         target,
         length_m,
         highway,
+        name,
         geom,
         CASE
             WHEN oneway_bicycle = 'no' THEN 'both'
@@ -80,6 +113,7 @@ SELECT
     target,
     length_m,
     highway,
+    name,
     geom
 FROM directions
 WHERE direction IN ('forward', 'both')
@@ -92,6 +126,7 @@ SELECT
     source AS target,
     length_m,
     highway,
+    name,
     ST_Reverse(geom) AS geom
 FROM directions
 WHERE direction IN ('reverse', 'both');
