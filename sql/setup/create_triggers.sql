@@ -67,8 +67,8 @@ BEGIN
 
     -- Koordinaten aus der OpenStreetMap-Datenbank abrufen
     SELECT
-        ST_X(ST_Transform(ST_Centroid(geom), 4326)) AS x,
-        ST_Y(ST_Transform(ST_Centroid(geom), 4326)) AS y
+        ST_X(ST_Transform(ST_PointOnSurface(geom), 4326)) AS x,
+        ST_Y(ST_Transform(ST_PointOnSurface(geom), 4326)) AS y
         INTO x, y
         FROM polygons p 
         WHERE p.tags ->> 'addr:street' = NEW.Strasse AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer AND p.tags ->> 'addr:city' = (SELECT ortsname FROM ORT WHERE OrtsID = NEW.OrtsID);
