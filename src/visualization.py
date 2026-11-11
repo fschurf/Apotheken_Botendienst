@@ -475,7 +475,7 @@ def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, 
                 font-size: 13px;
                 box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
             ">
-            Hausnummern ausblenden
+            Hausnummern einblenden
         </button>
     </div>
 
