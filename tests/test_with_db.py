@@ -36,29 +36,6 @@ def test_get_nearest_road_node():
         conn.close()
 
 
-
-# Sicherstellen, dass der Knoten auch der nächste ist
-# expected_node_id muss beim Import von neuen Daten eventuell geändert werden
-def test_nearest_road_node_with_known_result():
-    conn = get_connection()
-
-    try:
-        # Die ID kommt aus dem Straßennetz von OSM
-        # node_id |     distance_m          Distanz zu Adresse mit der ID 1
-        #  410214 |  72.86529327145699
-        #  410219 |   76.6368864134539
-        #  410222 | 102.95940526284015
-        expected_node_id = 410214
-
-        result = get_nearest_road_node(conn, 1)
-
-        assert result == expected_node_id
-
-    finally:
-        conn.close()
-
-
-
 # Sicherstellen, dass der Knoten auch der nächste ist
 def test_nearest_road_node_with_known_result():
     conn = get_connection()

@@ -30,7 +30,8 @@ WHERE tags ? 'addr:postcode'
 
 -- Funktion um Fahrradwege aus data rauszuziehen
 -- Filter möglicherweise noch nicht vollständig, da es viele Möglichkeiten gibt, wie Fahrradwege / für Fahrräder nicht befahrbare Wege in OSM getaggt werden können.
-CREATE OR REPLACE VIEW fahrradweg AS
+-- Mit bicycle_edges vergleichen/ verknüpfen ggf entfernen weil dopplung
+/*CREATE OR REPLACE VIEW fahrradweg AS
 SELECT
     way_id,
     tags,
@@ -79,7 +80,7 @@ WHERE
             'permissive'
         )
     );
-
+*/
 
 -- Straßennetzknoten zu Adresse finden
 -- suche nächstgelegenen Knoten aus road_nodes
@@ -94,7 +95,7 @@ AS $$
     CROSS JOIN LATERAL (
         SELECT node_id
         FROM road_nodes
-        ORDER BY geom <-> ST_Transform(a.koordinaten, 25832)  -- Später ändern zu <-> ST_Transform(a.koordinaten, 25832), sobald die Transformation schon in dem Datensatz passiert
+        ORDER BY geom <-> ST_Transform(a.koordinaten, 25832)
         LIMIT 1
     ) rn
     WHERE a.adresseID = address_id;

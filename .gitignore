@@ -23,3 +23,9 @@ __pycache__/
 
 # OSM-Datendateien
 *.osm.pbf
+
+# HTML-Dateien
+*.html
+
+# Datenbank-Dumps
+*.dump

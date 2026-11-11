@@ -1,7 +1,7 @@
 import requests
 
 def get_distanz_matrix(locations):
-    # Adresse des OSM-Routing-Servers, der die Distanzmatrix bereitstellt (Fahrradmodus)
+    # Adresse des OSM-Routing-Servers, der die Distanzmatrix bereitstellt
     base_url = "http://router.project-osrm.org/table/v1/driving/"
 
     # OSRM erwartet die Koordinaten im Format "lon,lat;lon,lat;..."

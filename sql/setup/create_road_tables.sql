@@ -23,6 +23,7 @@ SELECT DISTINCT ON (node_id)
 FROM way_nodes
 ORDER BY node_id;
 
+-- Primärschlüssel und GIST-Index
 ALTER TABLE road_nodes
     ADD PRIMARY KEY (node_id);
 
@@ -118,7 +119,8 @@ SELECT
 FROM directions
 WHERE direction IN ('forward', 'both')
 
-UNION ALL
+UNION ALL       -- Fügt die erlaubten Fahrtrichtungen zusammen
+                -- Bei Wegen in beide Richtungen werden zwei Kanten erzeugt.
 
 SELECT
     way_id,
