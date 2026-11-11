@@ -3,7 +3,22 @@
 -- Reale Testadresse 1: Rathaus Düsseldorf
 -- Reale Testadresse 2: Düsseldorf Hauptbahnhof
 
-WITH test_addresses (strasse, hausnummer, plz, lon, lat) AS (
+SELECT adresse_anlegen(
+    'Marktplatz',
+    '2',
+    '40213',
+    'Düsseldorf'
+);
+
+SELECT adresse_anlegen(
+    'Konrad-Adenauer-Platz',
+    '14',
+    '40210',
+    'Düsseldorf'
+);
+
+-- Auskommentiert, da man nun Adressen mit SELECT adresse_anlegen('Strasse', 'Hausnummer', 'PLZ', 'Ortsname'); anlegen kann, was die Testdaten flexibler macht und die Tests nicht von den Koordinaten abhängig macht
+/*WITH test_addresses (strasse, hausnummer, plz, lon, lat) AS (
     VALUES
         ('Marktplatz', '2', '40213', 6.77158, 51.22598),
         ('Konrad-Adenauer-Platz', '14', '40210', 6.79283, 51.22013)
@@ -17,19 +32,18 @@ SELECT
 FROM test_addresses t
 JOIN ort o
     ON o.plz = t.plz
-   AND o.ortsname = 'Düsseldorf'
 WHERE NOT EXISTS (
     SELECT 1
     FROM adresse a
     WHERE a.strasse = t.strasse
       AND a.hausnummer = t.hausnummer
       AND a.ortsid = o.ortsid
-);
+);*/
 
 -- Ursprüngliche Testdaten.
 -- Werden weggelassen, um neuaufgebaute Datenbank nicht mit alten Testdaten zu füllen, die nicht mehr aktuell sind
 /*
--- Alle Tabellen leeren und Identitäten zurücksetzen
+--Alle Tabellen leeren und Identitäten zurücksetzen
 TRUNCATE TABLE
     KUNDE,
     ADRESSE,
