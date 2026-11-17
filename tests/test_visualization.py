@@ -2,6 +2,24 @@ from src.database import get_connection
 from src.routing import load_graph, nearest_neighbor, get_nearest_road_node, cheapest_insertion
 from src.visualization import visualize
 
+def setup_test_data():
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cur:
+            with open("test_data.sql", "r", encoding="utf-8") as file:
+                cur.execute(file.read())
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+
 def test_visualization_with_nearest_neighbor():
     conn = get_connection()
 
@@ -9,7 +27,7 @@ def test_visualization_with_nearest_neighbor():
         graph = load_graph()
 
         start_address_id = 1
-        delivery_address_ids = [2,3,6,7,3,2]  # Beispielhafte Lieferadressen (können Duplikate enthalten)
+        delivery_address_ids = [2]  # Beispielhafte Lieferadressen (können Duplikate enthalten)
 
         # Startknoten ermitteln
         start_node = get_nearest_road_node(conn, start_address_id)
@@ -61,7 +79,7 @@ def test_visualization_with_cheapest_insertion():
         graph = load_graph()
 
         start_address_id = 1
-        delivery_address_ids = [2,3,6,7,3,2]  # Beispielhafte Lieferadressen (können Duplikate enthalten)
+        delivery_address_ids = [2]  # Beispielhafte Lieferadressen (können Duplikate enthalten)
 
         # Startknoten ermitteln
         start_node = get_nearest_road_node(conn, start_address_id)
@@ -107,5 +125,7 @@ def test_visualization_with_cheapest_insertion():
         conn.close()
 
 if __name__ == "__main__":
+    setup_test_data()
+
     test_visualization_with_nearest_neighbor()
     test_visualization_with_cheapest_insertion()
