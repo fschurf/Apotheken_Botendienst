@@ -1,5 +1,4 @@
 --Funktion um Orte aus data rauszuziehen
-
 CREATE OR REPLACE VIEW get_orte_from_data AS
 SELECT
     tags ->> 'addr:postcode' AS plz,
@@ -27,60 +26,6 @@ WHERE tags ? 'addr:postcode'
   AND tags ->> 'addr:city' ~
       '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ .()/-]+$';
 
-
--- Funktion um Fahrradwege aus data rauszuziehen
--- Filter möglicherweise noch nicht vollständig, da es viele Möglichkeiten gibt, wie Fahrradwege / für Fahrräder nicht befahrbare Wege in OSM getaggt werden können.
--- Mit bicycle_edges vergleichen/ verknüpfen ggf entfernen weil dopplung
-/*CREATE OR REPLACE VIEW fahrradweg AS
-SELECT
-    way_id,
-    tags,
-    geom,
-    tags ->> 'highway' AS highway,
-    tags ->> 'oneway' AS oneway,
-    tags ->> 'oneway:bicycle' AS oneway_bicycle,
-    tags ->> 'bicycle' AS bicycle,
-    tags ->> 'access' AS access
-FROM lines
-WHERE
-    tags ? 'highway'
-
-    -- Nicht für den normalen Fahrradverkehr geeignete Typen
-    AND tags ->> 'highway' NOT IN (
-        'motorway',
-        'motorway_link',
-        'construction',
-        'proposed',
-        'planned',
-        'steps',
-        'corridor',
-        'platform',
-        'bus_stop',
-        'raceway'
-    )
-
-    -- Explizite allgemeine Zugangsbeschränkungen
-    AND COALESCE(tags ->> 'access', '')
-        NOT IN ('no', 'private')
-
-    -- Explizite Fahrradbeschränkungen
-    AND COALESCE(tags ->> 'bicycle', '')
-        NOT IN ('no', 'use_sidepath', 'dismount')
-
-    -- Fußwege und Fußgängerbereiche nur mit expliziter Fahrradfreigabe
-    AND (
-        tags ->> 'highway' NOT IN (
-            'footway',
-            'pedestrian',
-            'bridleway'
-        )
-        OR tags ->> 'bicycle' IN (
-            'yes',
-            'designated',
-            'permissive'
-        )
-    );
-*/
 
 -- Straßennetzknoten zu Adresse finden
 -- suche nächstgelegenen Knoten aus road_nodes
