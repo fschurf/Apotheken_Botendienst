@@ -99,7 +99,7 @@ def group_stop_addresses(conn, stop_data):
 
     return grouped_stops
 
-def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, total_distance=None):
+def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, total_distance=None, algorithm_name="Nearest Neighbor"):
     if not full_route:
         raise ValueError("Der übergebene Routenpfad ist leer.")
 
@@ -179,7 +179,7 @@ def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, 
         <!-- Kann ansonsten entfernt werden -->
         <div>
             <span style="color: gray;">Routingverfahren</span><br>
-            <b>Nearest Neighbor</b>
+            <b>{algorithm_name}</b>
         </div>
 
     </div>
