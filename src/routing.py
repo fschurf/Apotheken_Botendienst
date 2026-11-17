@@ -61,7 +61,7 @@ def dijkstra(graph, start, ziel):
                 distanzen[nachbar] = neue_distanz
                 vorgaenger[nachbar] = aktueller_knoten
 
-                heapq.heappush(                     # Fügt den Nachbarn mit seiner neuen Entfernunf in die Prioritätswarteschlange ein
+                heapq.heappush(                     # Fügt den Nachbarn mit seiner neuen Entfernung in die Prioritätswarteschlange ein
                     queue, (neue_distanz, nachbar)  
                 )
 
@@ -139,6 +139,127 @@ def nearest_neighbor(graph, start, stops):
     tour.append(start)
 
     return tour, full_route, total_distance
+
+
+# Erstellt eine Rundtour mit der Cheapest-Insertion-Heuristik
+# graph: Straßennetz als gerichteter Graph
+# start: Startknoten, z. B. die Apotheke
+# stops: Liste der Lieferstopp-Knoten
+def cheapest_insertion(graph, start, stops):
+
+    if start not in graph:
+        raise ValueError(f"Startknoten {start} nicht im Graphen gefunden.")
+
+    # Doppelte Stopps entfernen und Reihenfolge deterministisch festlegen
+    unvisited = sorted(set(stops) - {start})
+
+    #Leere Stoppliste, Rundtour besteht nur aus Startknoten
+    if not unvisited:
+        return [start, start], [start], 0.0
+
+    # Anfangs Stopp mit der günstigsten erreichbaren Rundtour suchen
+    best_initial_stop = None
+    best_initial_distance = float("inf")
+
+    # Für jeden Stopp die Distanz vom Startpunkt und zurück berechnen
+    # Alle noch nicht besuchten Stopps prüfen
+    for stop in unvisited:
+        distance_out, _ = dijkstra(graph, start, stop)
+        distance_back, _ = dijkstra(graph, stop, start)
+
+        # Falls der Stopp nicht erreichbar ist, überspringen
+        if distance_out == float("inf") or distance_back == float("inf"):
+            continue
+
+        round_trip_distance = distance_out + distance_back
+
+        # Falls die Rundtour über diesen Stopp günstiger ist, merken
+        if round_trip_distance < best_initial_distance:
+            best_initial_distance = round_trip_distance
+            best_initial_stop = stop
+
+    if best_initial_stop is None:
+        raise ValueError(
+            "Kein Stopp ist vom Startpunkt aus erreichbar "
+            "und wieder zum Startpunkt zurückführbar."
+        )
+
+    # Rundtour mit dem günstigsten Stopp initialisieren
+    tour = [start, best_initial_stop, start]
+    unvisited.remove(best_initial_stop)
+
+    # Übrige Stopps an der günstigsten Position einfügen
+    while unvisited:
+        cheapest_increase = float("inf")
+        best_stop = None
+        best_position = None
+
+        # Für jeden noch nicht besuchten Stopp prüfen, an welcher Position in der Rundtour er eingefügt werden kann
+        for stop in unvisited:
+            for i in range(len(tour) - 1):
+                current_node = tour[i]
+                next_node = tour[i + 1]
+
+                old_distance, _ = dijkstra(
+                    graph, current_node, next_node
+                )
+                distance_to_stop, _ = dijkstra(
+                    graph, current_node, stop
+                )
+                distance_from_stop, _ = dijkstra(
+                    graph, stop, next_node
+                )
+
+                # Falls einer der Knoten nicht erreichbar ist, überspringen
+                if (
+                    old_distance == float("inf")
+                    or distance_to_stop == float("inf")
+                    or distance_from_stop == float("inf")
+                ):
+                    continue
+
+                # Zusätzliche Kosten der Einfügung berechnen
+                increase = (
+                    distance_to_stop
+                    + distance_from_stop
+                    - old_distance
+                )
+
+                # Günstigste Einfügung merken
+                if increase < cheapest_increase:
+                    cheapest_increase = increase
+                    best_stop = stop
+                    best_position = i + 1
+
+        # Falls kein Stopp eingefügt werden kann, Fehler auslösen
+        if best_stop is None:
+            raise ValueError(
+                "Mindestens ein Stopp kann nicht "
+                "in die Rundtour eingefügt werden."
+            )
+
+        # Stopp an der günstigsten Position einfügen
+        tour.insert(best_position, best_stop)
+        unvisited.remove(best_stop)
+
+    # Vollständige Route durch den Straßengraphen zusammensetzen
+    full_route = [start]
+    total_distance = 0.0
+
+    # Für jedes Paar von aufeinanderfolgenden Knoten in der Rundtour den kürzesten Weg berechnen
+    for i in range(len(tour) - 1):
+        distance, path = dijkstra(graph, tour[i], tour[i + 1])
+
+        if distance == float("inf"):
+            raise ValueError(
+                "Die vollständige Rundtour ist nicht erreichbar."
+            )
+
+        total_distance += distance
+        full_route.extend(path[1:])
+
+    return tour, full_route, total_distance
+
 
 
 # Findet den nächstgelegenen Straßennetz-Knoten zu einer Adresse

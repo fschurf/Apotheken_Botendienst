@@ -1,5 +1,5 @@
 import pytest
-from src.routing import load_graph, dijkstra, nearest_neighbor
+from src.routing import load_graph, dijkstra, nearest_neighbor, cheapest_insertion
 
 def test_load_graph():
     graph = load_graph()
@@ -147,8 +147,85 @@ def test_nearest_neighbor_full_route():
 
     tour, full_route, total_distance = nearest_neighbor(graph, start, stops)
 
-    assert tour == [1, 3, 5, 1]                 # Tour enthält nur Start und Lieferpunkte
+    assert tour == [1, 3, 5, 1]                 # Tour enthält nur Start/Ende und Lieferpunkte
 
     assert full_route == [1, 2, 3, 4, 5, 1]     # Full_route enthält alle betretenen Knoten
 
     assert total_distance == 34.0
+
+# Test für Cheapest Insertion Algorithmus
+def test_cheapest_insertion():
+    graph = {
+        1: [(2, 100.0), (3, 300.0), (4, 200.0)],
+        2: [(1, 100.0), (3, 50.0), (4, 200.0)],
+        3: [(1, 300.0), (2, 50.0), (4, 80.0)],
+        4: [(1, 200.0), (2, 200.0), (3, 80.0)]
+    }
+
+    start = 1
+    stops = [2, 3, 4]
+
+    tour, _, total_distance = cheapest_insertion(
+        graph, start, stops
+    )
+
+    #print(f"Cheapest Insertion Tour: {tour}")
+    #print(f"Total Distance: {total_distance}")
+
+    assert tour[0] == start
+    assert tour[-1] == start
+    assert set(tour[1:-1]) == set(stops)
+    assert len(tour) == len(stops) + 2
+    assert total_distance > 0
+
+# Test für Cheapest Insertion Algorithmus ohne Zwischenstopps
+def test_cheapest_insertion_no_stops():
+    graph = {
+        1: [(2, 10.0)],
+        2: []
+    }
+
+    tour, full_route, total_distance = cheapest_insertion(
+        graph, 1, []
+    )
+
+    assert tour == [1, 1]
+    assert full_route == [1]
+    assert total_distance == 0.0
+
+# Test für Cheapest Insertion Algorithmus mit einem Lieferstopp
+def test_cheapest_insertion_one_stop():
+    graph = {
+        1: [(2, 10.0)],
+        2: [(1, 10.0)]
+    }
+
+    tour, full_route, total_distance = cheapest_insertion(
+        graph, 1, [2]
+    )
+
+    assert tour == [1, 2, 1]
+    assert full_route == [1, 2, 1]
+    assert total_distance == 20.0
+
+# Test für Cheapest Insertion Algorithmus mit einem nicht erreichbaren Lieferstopp
+def test_cheapest_insertion_unreachable_stop():
+    graph = {
+        1: [(2, 10.0)],
+        2: [(1, 10.0)],
+        3: []
+    }
+
+    with pytest.raises(ValueError):
+        cheapest_insertion(graph, 1, [2, 3])
+
+
+# Test für Cheapest Insertion Algorithmus mit ungültigem Startknoten
+def test_cheapest_insertion_start_not_in_graph():
+    graph = {
+        1: [(2, 10.0)],
+        2: [(1, 10.0)]
+    }
+
+    with pytest.raises(ValueError):
+        cheapest_insertion(graph, 99, [2])
