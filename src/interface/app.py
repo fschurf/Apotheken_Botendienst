@@ -7,6 +7,14 @@ from .order import create_order, get_all_orders, delete_order, get_unassigned_or
 from datetime import datetime, date
 from .tour import create_tour, get_all_tours, get_tour_details
 from .bote import create_bote, get_all_boten, delete_bote
+from .apotheke import create_apotheke, get_apotheke, delete_apotheke
+
+from src.routing import (load_graph, get_pharmacy_node, get_nearest_road_node, nearest_neighbor, cheapest_insertion)
+from src.visualization import visualize
+from src.database import get_connection
+
+import webbrowser
+import os
 
 ######################################################################   KUNDEN TAB   ##############################################################################
 
@@ -891,6 +899,53 @@ def open_tour_orders_window(root, tourid):
         font=("Arial", 14, "bold")
     ).pack(pady=10)
 
+    
+    # Auswahl des Routingalgorithmus
+    ttk.Label(
+        window,
+        text="Routingalgorithmus:"
+    ).pack(pady=(10, 2))
+
+    algorithm_var = tk.StringVar(value="Nearest Neighbor")
+
+    algorithm_box = ttk.Combobox(
+        window,
+        textvariable=algorithm_var,
+        values=[
+            "Nearest Neighbor",
+            "Cheapest Insertion"
+        ],
+        state="readonly",
+        width=25
+    )
+    algorithm_box.pack(pady=5)
+
+    # Route berechnen und Karte öffnen
+    def zeige_route():
+        try:
+            output_file = berechne_tour_route(
+                tourid,
+                algorithm_var.get()
+            )
+
+            webbrowser.open_new_tab(
+                "file://" + os.path.realpath(output_file)
+            )
+
+        except Exception as e:
+            messagebox.showerror(
+                "Routingfehler",
+                f"Die Route konnte nicht berechnet werden:\n{e}",
+                parent=window
+            )
+
+    ttk.Button(
+        window,
+        text="Route berechnen und anzeigen",
+        command=zeige_route
+    ).pack(pady=10)
+
+
     columns = (
         "auftragsid",
         "vorname",
@@ -966,7 +1021,7 @@ def open_tour_orders_window(root, tourid):
             ortsname,
             kuehlware,
             zugestellt,
-            koordinaten
+            adresseid
         ) in auftraege:
 
             tree.insert(
@@ -993,7 +1048,77 @@ def open_tour_orders_window(root, tourid):
         )
 
 
-######################################################################   TOUREN TAB   ##############################################################################
+def berechne_tour_route(tourid, algorithm_name):
+    conn = get_connection()
+
+    try:
+        # Aufträge der ausgewählten Tour laden
+        auftraege = get_tour_details(tourid)
+
+        if not auftraege:
+            raise ValueError(
+                "Diese Tour enthält keine Lieferaufträge."
+            )
+
+        # Straßennetz laden
+        graph = load_graph()
+
+        # Startknoten der Apotheke ermitteln
+        start_node = get_pharmacy_node(conn)
+
+        # Lieferstopps vorbereiten
+        stop_data = []
+        stops = []
+
+        for auftrag in auftraege:
+            adresseid = auftrag[9]
+
+            node_id = get_nearest_road_node(
+                conn, adresseid
+            )
+
+            stops.append(node_id)
+
+            stop_data.append({
+                "adresseid": adresseid,
+                "node_id": node_id
+            })
+
+        # Gewählten Routingalgorithmus ausführen
+        if algorithm_name == "Nearest Neighbor":
+            tour, full_route, total_distance = nearest_neighbor(
+                graph, start_node, stops
+            )
+
+        elif algorithm_name == "Cheapest Insertion":
+            tour, full_route, total_distance = cheapest_insertion(
+                graph, start_node, stops
+            )
+
+        else:
+            raise ValueError("Unbekannter Routingalgorithmus.")
+
+        # Karte erstellen
+        output_file = os.path.abspath(
+            f"tour_{tourid}_{algorithm_name.lower().replace(' ', '_')}.html"
+        )
+
+        visualize(
+            conn=conn,
+            full_route=full_route,
+            tour=tour,
+            output_file=output_file,
+            stop_data=stop_data,
+            total_distance=total_distance,
+            algorithm_name=algorithm_name
+        )
+
+        return output_file
+
+    finally:
+        conn.close()
+
+######################################################################   BOTEN TAB   ##############################################################################
 
 def create_boten_tab(notebook):
     boten_tab = ttk.Frame(notebook)
@@ -1199,6 +1324,229 @@ def open_boten_window(root):
             parent=window
         )
 
+######################################################################   APOTHEKEN TAB   ##############################################################################
+
+def create_apotheke_tab(notebook):
+    frame = ttk.Frame(notebook)
+    notebook.add(frame, text="Apotheke")
+
+    # Dieser Bereich wird je nach Datenbankinhalt neu aufgebaut
+    inhalt = ttk.Frame(frame)
+    inhalt.grid(row=0, column=0, padx=20, pady=20, sticky="nw")
+
+    def zeig_apotheke():
+        # Vorhandene Widgets entfernen
+        for widget in inhalt.winfo_children():
+            widget.destroy()
+
+        try:
+            apotheke = get_apotheke()
+
+        except Exception as e:
+            messagebox.showerror(
+                "Fehler",
+                f"Apothekendaten konnten nicht geladen werden:\n{e}"
+            )
+            return
+
+        # Wenn bereits eine Apotheke vorhanden ist
+        if apotheke is not None:
+            name, strasse, hausnummer, plz, ortsname = apotheke
+
+            ttk.Label(
+                inhalt,
+                text="Gespeicherte Apotheke",
+                font=("Arial", 16, "bold")
+            ).grid(row=0, column=0, columnspan=2, pady=15, sticky="w")
+
+            daten = [
+                ("Name:", name),
+                ("Straße:", strasse),
+                ("Hausnummer:", hausnummer),
+                ("PLZ:", plz),
+                ("Ort:", ortsname)
+            ]
+
+            for zeile, (bezeichnung, wert) in enumerate(daten, start=1):
+                ttk.Label(
+                    inhalt,
+                    text=bezeichnung,
+                    font=("Arial", 10, "bold")
+                ).grid(row=zeile, column=0, padx=10, pady=6, sticky="w")
+
+                ttk.Label(
+                    inhalt,
+                    text=str(wert)
+                ).grid(row=zeile, column=1, padx=10, pady=6, sticky="w")
+
+                # Apotheke löschen
+            def loesche_apotheke():
+                bestaetigung = messagebox.askyesno(
+                    "Apotheke löschen",
+                    "Möchtest du die gespeicherte Apotheke wirklich löschen?"
+                )
+
+                if not bestaetigung:
+                    return
+
+                try:
+                    geloescht = delete_apotheke()
+
+                    if geloescht == 1:
+                        messagebox.showinfo(
+                            "Erfolg",
+                            "Die Apotheke wurde gelöscht."
+                        )
+
+                        # Formular wieder anzeigen
+                        zeig_apotheke()
+
+                    else:
+                        messagebox.showwarning(
+                            "Hinweis",
+                            "Es wurde keine Apotheke gefunden."
+                        )
+
+                except Exception as e:
+                    messagebox.showerror(
+                        "Fehler",
+                        f"Apotheke konnte nicht gelöscht werden:\n{e}"
+                    )
+
+            ttk.Button(
+                inhalt,
+                text="Apotheke löschen",
+                command=loesche_apotheke
+            ).grid(
+                row=len(daten) + 1,
+                column=0,
+                columnspan=2,
+                pady=20
+            )
+
+            return
+
+        # Wenn noch keine Apotheke vorhanden ist: Formular anzeigen
+        ttk.Label(
+            inhalt,
+            text="Apotheke anlegen",
+            font=("Arial", 16, "bold")
+        ).grid(row=0, column=0, columnspan=2, pady=15, sticky="w")
+
+        felder = [
+            "Name",
+            "Straße",
+            "Hausnummer",
+            "PLZ",
+            "Ort"
+        ]
+
+        entries = {}
+
+        for zeile, feld in enumerate(felder, start=1):
+            ttk.Label(
+                inhalt,
+                text=feld + ":"
+            ).grid(row=zeile, column=0, padx=10, pady=8, sticky="w")
+
+            if feld == "Ort":
+                entry = ttk.Combobox(
+                    inhalt,
+                    state="readonly",
+                    width=27
+                )
+            else:
+                entry = ttk.Entry(inhalt, width=30)
+
+            entry.grid(row=zeile, column=1, padx=10, pady=8)
+            entries[feld] = entry
+
+        # Orte anhand der PLZ laden
+        def lade_orte(event=None):
+            plz = entries["PLZ"].get().strip()
+
+            ort_entry = entries["Ort"]
+            ort_entry.set("")
+            ort_entry["values"] = []
+
+            if len(plz) != 5 or not plz.isdigit():
+                return
+
+            try:
+                orte = get_orte_by_plz(plz)
+                ort_entry["values"] = [ort[1] for ort in orte]
+
+                if len(orte) == 1:
+                    ort_entry.set(orte[0][1])
+
+            except Exception as e:
+                messagebox.showerror(
+                    "Fehler",
+                    f"Orte konnten nicht geladen werden:\n{e}"
+                )
+
+        entries["PLZ"].bind("<FocusOut>", lade_orte)
+        entries["PLZ"].bind("<Return>", lade_orte)
+
+        # Apotheke speichern
+        def speicher_apotheke():
+            name = entries["Name"].get().strip()
+            strasse = entries["Straße"].get().strip()
+            hausnummer = entries["Hausnummer"].get().strip()
+            plz = entries["PLZ"].get().strip()
+            ortsname = entries["Ort"].get().strip()
+
+            if not all([name, strasse, hausnummer, plz, ortsname]):
+                messagebox.showwarning(
+                    "Fehlende Angaben",
+                    "Bitte fülle alle Felder aus."
+                )
+                return
+
+            if len(plz) != 5 or not plz.isdigit():
+                messagebox.showwarning(
+                    "Ungültige PLZ",
+                    "Die PLZ muss aus genau fünf Ziffern bestehen."
+                )
+                return
+
+            try:
+                create_apotheke(
+                    name,
+                    strasse,
+                    hausnummer,
+                    plz,
+                    ortsname
+                )
+
+                messagebox.showinfo(
+                    "Erfolg",
+                    "Die Apotheke wurde erfolgreich gespeichert."
+                )
+
+                # Formular durch Apothekenanzeige ersetzen
+                zeig_apotheke()
+
+            except Exception as e:
+                messagebox.showerror(
+                    "Fehler",
+                    str(e)
+                )
+
+        ttk.Button(
+            inhalt,
+            text="Apotheke speichern",
+            command=speicher_apotheke
+        ).grid(
+            row=len(felder) + 1,
+            column=0,
+            columnspan=2,
+            pady=20
+        )
+
+    # Beim Öffnen des Tabs automatisch Datenbank prüfen
+    zeig_apotheke()
+
 ######################################################################   MAIN   ##############################################################################
 
 def main():
@@ -1209,10 +1557,12 @@ def main():
     notebook = ttk.Notebook(root)   # Reiter-Widget erstellen
     notebook.pack(fill="both", expand=True)
 
+    create_apotheke_tab(notebook)
     create_kunden_tab(notebook)
     create_auftraege_tab(notebook)
     create_touren_tab(notebook)
     create_boten_tab(notebook)
+    
 
     root.mainloop()
 

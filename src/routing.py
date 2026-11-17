@@ -344,3 +344,21 @@ def get_route_between_addresses(conn, graph, start_address_id, ziel_address_id):
 
     # Entfernung, Knotenpfad und Straßennamen zurückgeben
     return distance, path, street_names
+
+# Hilfsfunktion, damit adresseid der Apotheke nicht bekannt sein muss
+def get_pharmacy_node(conn):
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT adresseid
+            FROM apotheke
+            WHERE apothekenid = 1;
+        """)
+
+        result = cur.fetchone()
+
+    if result is None:
+        raise ValueError("Keine Apotheke in der Datenbank gefunden.")
+
+    adresseid = result[0]
+
+    return get_nearest_road_node(conn, adresseid)
