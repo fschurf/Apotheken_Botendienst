@@ -27,10 +27,11 @@ CREATE OR REPLACE FUNCTION adresse_anlegen(
     p_plz VARCHAR(5),
     p_ortsname VARCHAR(150)
 )
-RETURNS VOID AS $$
+RETURNS INTEGER AS $$
 DECLARE
     -- v_ für Variable, um Konflikte mit Spaltennamen zu vermeiden
     v_ortsid INTEGER;
+    v_adressid INTEGER;
 BEGIN
     -- OrtsID anhand von PLZ und Ortsname suchen
     SELECT OrtsID
@@ -45,13 +46,16 @@ BEGIN
             p_plz, p_ortsname;
     END IF;
 
-    -- Adresse speichern
+    -- Adresse speichern und erzeugte ID übernehmen
     INSERT INTO ADRESSE (Strasse, Hausnummer, OrtsID)
-    VALUES (p_strasse, p_hausnummer, v_ortsid);
+    VALUES (p_strasse, p_hausnummer, v_ortsid)
+    RETURNING AdresseID INTO v_adressid;
+
+    -- Die ID der erstellten Adresse zurückgeben
+    RETURN v_adressid;
 
 END;
 $$ LANGUAGE plpgsql;
-
 
 
 CREATE OR REPLACE FUNCTION set_koordinaten_from_Adresse()
