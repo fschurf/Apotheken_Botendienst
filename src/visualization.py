@@ -16,7 +16,7 @@ def get_road_geometries(conn, path):
             JOIN route_nodes r ON r.node_id = n.node_id
         )
         SELECT ST_AsGeoJSON(ST_Transform(e.geom, 4326))
-        FROM road_edges e, route_area a
+        FROM bicycle_edges e, route_area a
         WHERE ST_Intersects(e.geom, a.geom);
     """
 
