@@ -75,7 +75,8 @@ BEGIN
         ST_Y(ST_Transform(ST_PointOnSurface(geom), 4326)) AS y
         INTO x, y
         FROM polygons p 
-        WHERE p.tags ->> 'addr:street' = NEW.Strasse AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer AND p.tags ->> 'addr:city' = (SELECT ortsname FROM ORT WHERE OrtsID = NEW.OrtsID);
+        WHERE p.tags ->> 'addr:street' = NEW.Strasse AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer AND p.tags ->> 'addr:city' = (SELECT ortsname FROM ORT WHERE OrtsID = NEW.OrtsID)
+        LIMIT 1;    -- Falls mehrere Gebäude-Polygone existieren
 
     -- Prüfen, ob ein Polygon gefunden wurde
     IF NOT FOUND THEN
