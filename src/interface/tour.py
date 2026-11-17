@@ -1,27 +1,6 @@
 from src.database import get_connection
 
 
-def get_unassigned_orders():
-    conn = get_connection()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("""
-                SELECT
-                    l.auftragsid,
-                    k.vorname || ' ' || k.nachname AS kundenname,
-                    l.auftragsdatum,
-                    l.kuehlware
-                FROM lieferauftrag l
-                JOIN kunde k
-                    ON l.kundenid = k.kundenid
-                WHERE l.tourid IS NULL
-                ORDER BY l.auftragsdatum, l.auftragsid;
-            """)
-            return cur.fetchall()
-    finally:
-        conn.close()
-
-
 def create_tour(lieferdatum, botenid, auftragsids):
     if not auftragsids:
         raise ValueError("Es muss mindestens ein Auftrag ausgewählt werden.")
@@ -114,7 +93,7 @@ def get_tour_details(tourid):
                     o.ortsname,
                     l.kuehlware,
                     l.zugestellt,
-                    a.koordinaten
+                    a.adresseid
                 FROM lieferauftrag l
                 JOIN kunde k
                     ON l.kundenid = k.kundenid
