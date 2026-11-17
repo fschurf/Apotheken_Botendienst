@@ -1,5 +1,12 @@
+DROP TABLE IF EXISTS ORT CASCADE;
+DROP TABLE IF EXISTS ADRESSE CASCADE;
+DROP TABLE IF EXISTS KUNDE CASCADE;
+DROP TABLE IF EXISTS BOTE CASCADE;
+DROP TABLE IF EXISTS TOUR CASCADE;
+DROP TABLE IF EXISTS LIEFERAUFTRAG CASCADE;
+
 --Erzeugt Ortschaftstabelle mit sinnvollen constraints
-CREATE OR REPLACE TABLE ORT (
+CREATE TABLE ORT (
     OrtsID SERIAL PRIMARY KEY,
     PLZ VARCHAR(5) NOT NULL,
     Ortsname VARCHAR(150) NOT NULL,
@@ -15,12 +22,12 @@ CREATE OR REPLACE TABLE ORT (
 );
 
 --Erzeugt Adresstabelle mit sinnvollen constraints
-CREATE OR REPLACE TABLE ADRESSE (
+CREATE TABLE ADRESSE (
     AdresseID SERIAL PRIMARY KEY,
     Strasse TEXT NOT NULL,
     Hausnummer TEXT NOT NULL,
     Koordinaten geometry(Point,4326), -- EPSG:4326 entspricht WGS 84, dem Koordinatensystem, welches typischerweise für GPS-Koordinaten verwendet wird
-    OrtsID integer references ORT NOT NULL,
+    OrtsID INTEGER REFERENCES ORT NOT NULL,
 
     CONSTRAINT check_strasse
         CHECK (Strasse ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ .-]+$'),
@@ -31,12 +38,12 @@ CREATE OR REPLACE TABLE ADRESSE (
 );
 
 --Erzeugt Kundentabelle mit sinnvollen constraints
-CREATE OR REPLACE TABLE KUNDE (
+CREATE TABLE KUNDE (
     KundenID SERIAL PRIMARY KEY,
-    Vorname TEXT,
+    Vorname TEXT NOT NULL,
     Nachname TEXT NOT NULL,
     Telefonnummer TEXT,
-    AdresseID integer references ADRESSE,
+    AdresseID INTEGER REFERENCES ADRESSE,
 
     CONSTRAINT check_vorname
         CHECK (Vorname = TRIM(Vorname) AND Vorname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
@@ -45,11 +52,14 @@ CREATE OR REPLACE TABLE KUNDE (
         CHECK (Nachname = TRIM(Nachname) AND Nachname ~ '^[A-Za-zÄÖÜäöüßéèàáíóúÑñç''’ -]+$'),
 
     CONSTRAINT check_telefonnummer
-        CHECK (Telefonnummer ~ '^[0-9+() /-]+$')
+        CHECK (Telefonnummer ~ '^[0-9+() /-]+$'),
+
+    CONSTRAINT unique_kunde    -- Kein Kunde wird doppelt gespeichert
+        UNIQUE (Vorname, Nachname, AdresseID)
 );
 
 --Erzeugt Botentabelle mit sinnvollen constraints
-CREATE OR REPLACE TABLE BOTE (
+CREATE TABLE BOTE (
     BotenID SERIAL PRIMARY KEY,
     Vorname TEXT NOT NULL,
     Nachname TEXT NOT NULL,
@@ -62,19 +72,20 @@ CREATE OR REPLACE TABLE BOTE (
 );
 
 --Erzeugt Tourtabelle
-CREATE OR REPLACE TABLE TOUR (
+CREATE TABLE TOUR (
     TourID SERIAL PRIMARY KEY,
     Lieferdatum DATE,
     Beendet BOOLEAN NOT NULL DEFAULT FALSE,
-    BotenID integer references BOTE
+    BotenID INTEGER REFERENCES BOTE
 );
 
 --Erzeugt Lieferauftragstabelle
-CREATE OR REPLACE TABLE LIEFERAUFTRAG (
+CREATE TABLE LIEFERAUFTRAG (
     AuftragsID SERIAL PRIMARY KEY,
     Zugestellt BOOLEAN NOT NULL DEFAULT FALSE,
     Auftragsdatum DATE NOT NULL DEFAULT CURRENT_DATE,
     Kuehlware BOOLEAN NOT NULL DEFAULT FALSE,
-    KundenID integer references KUNDE NOT NULL,
-    TourID integer references TOUR
+    KundenID INTEGER REFERENCES KUNDE NOT NULL,
+    TourID INTEGER REFERENCES TOUR
 );
+
