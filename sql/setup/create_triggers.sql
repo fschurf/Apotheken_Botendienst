@@ -63,30 +63,49 @@ RETURNS TRIGGER AS $$
 DECLARE
         x DOUBLE PRECISION;
         y DOUBLE PRECISION;
+        v_ortsname VARCHAR(150);
 BEGIN
     -- Überprüfen, ob die Adresse vollständig ist
     IF NEW.Strasse IS NULL OR NEW.Hausnummer IS NULL OR NEW.OrtsID IS NULL THEN
         RAISE EXCEPTION 'Die Adresse ist unvollständig. Bitte geben Sie Strasse, Hausnummer und OrtsID an.';
     END IF;
 
-    -- Koordinaten aus der OpenStreetMap-Datenbank abrufen
+    -- Ortsname einmalig zur Weiterverwendung abrufen
+    SELECT ortsname INTO v_ortsname FROM ort WHERE ortsid = NEW.ortsid;
+
+    -- Koordinaten aus der OpenStreetMap-Datenbank abrufen (polygons)
     SELECT
         ST_X(ST_Transform(ST_PointOnSurface(geom), 4326)) AS x,
         ST_Y(ST_Transform(ST_PointOnSurface(geom), 4326)) AS y
         INTO x, y
         FROM polygons p 
-        WHERE p.tags ->> 'addr:street' = NEW.Strasse AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer AND p.tags ->> 'addr:city' = (SELECT ortsname FROM ORT WHERE OrtsID = NEW.OrtsID)
+        WHERE p.tags ->> 'addr:street' = NEW.Strasse 
+            AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer 
+            AND p.tags ->> 'addr:city' = v_ortsname
         LIMIT 1;    -- Falls mehrere Gebäude-Polygone existieren
 
-    -- Prüfen, ob ein Polygon gefunden wurde
+    -- Falls kein polygons gefunden wurde in points suchen
     IF NOT FOUND THEN
+        SELECT
+        ST_X(ST_Transform(ST_PointOnSurface(geom), 4326)) AS x,
+        ST_Y(ST_Transform(ST_PointOnSurface(geom), 4326)) AS y
+        INTO x, y
+        FROM points p 
+        WHERE p.tags ->> 'addr:street' = NEW.Strasse 
+            AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer 
+            AND p.tags ->> 'addr:city' = v_ortsname
+        LIMIT 1;    -- Falls mehrere Gebäude-Polygone existieren
+    END IF;
+
+    -- Prüfen, ob ein Polygon oder Point gefunden wurde
+    IF x IS NULL OR y IS NULL THEN
         RAISE EXCEPTION
             'Keine passende Adresse in den OSM-Daten gefunden: %, %, OrtsID %',
-            NEW.Strasse, NEW.Hausnummer, NEW.OrtsID;
+            NEW.Strasse, NEW.Hausnummer, v_ortsname;
     END IF;
 
     -- Geometriepunkt mit SRID 4326 erstellen
-    NEW.Koordinaten := ST_SetSRID(ST_MakePoint(x, y), 4326); -- SCHUEN
+    NEW.Koordinaten := ST_SetSRID(ST_MakePoint(x, y), 4326);
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
