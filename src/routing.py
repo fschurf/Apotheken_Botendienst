@@ -3,8 +3,18 @@ from collections import defaultdict
 
 from src.database import get_connection
 
+# Modulglobaler Cache für den Straßennetz-Graphen
+_GRAPH_CACHE = None
+
 # Lädt das Straßennetz aus PostgreSQL und erstellt einen gerichteten Graphen
-def load_graph():
+# Nutzt In-Memory-Caching, um wiederholte Datenbankabfragen zu vermeiden    (schneller ab der zweiten Anfrage)
+# force_reload: Wenn True, wird der Cache verworfen und neu aus der DB geladen.
+def load_graph(force_reload = False):
+
+    global _GRAPH_CACHE
+
+    if _GRAPH_CACHE is not None and not force_reload:
+        return _GRAPH_CACHE
 
     graph = defaultdict(list)       # Erstellt ein Dictionary, das automatisch leere Listen in den Schlüsseln anlegt (Schlüssel = Startknoten, Liste = Nachbarn)
 
@@ -19,8 +29,16 @@ def load_graph():
             for source, target, length_m in cur.fetchall():
                 graph[source].append((target, float(length_m)))     # Beispiel: graph[5] = [(10,100.0),(20,250.0)], also hat Knoten 5 die Nachbarn 10 (mit Länge 100m) und 20 (mit 250m)
 
-    return graph
+    # Graphen im Cache ablegen
+    _GRAPH_CACHE = graph
 
+    return _GRAPH_CACHE
+
+
+# Leert den Cache manuell (z. B. nützlich nach dem Re-Import neuer OSM-Kartendaten)
+def clear_graph_cache():
+    global _GRAPH_CACHE
+    _GRAPH_CACHE = None
 
 # Berechnet den kürzesten Weg zwischen zwei Knoten
 # Rückgabe: (Weglänge in Metern, Liste der Knoten) oder (float('inf'), []) wenn kein Weg existiert
