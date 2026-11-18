@@ -21,14 +21,14 @@ def load_graph():
 
     return graph
 
-# Berechnet den kürzesten Weg zwischen zwei Knoten.
-# Rückgabe: (Weglänge in Metern, Liste der Knoten) oder (float('inf'), []) wenn kein Weg existiert.
+
+# Berechnet den kürzesten Weg zwischen zwei Knoten
+# Rückgabe: (Weglänge in Metern, Liste der Knoten) oder (float('inf'), []) wenn kein Weg existiert
 def dijkstra(graph, start, ziel):
 
     if start == ziel:           # Weg besteht aus einem einzigen Knoten
         return 0.0, [start]
 
-                                                                                                # EVTL PROBLEM: Knoten der nur als Ziel vorkommt muss nicht in graph existieren!!
     if start not in graph:
         raise ValueError(f"Startknoten {start} nicht im Graphen gefunden.")
 
@@ -83,6 +83,26 @@ def dijkstra(graph, start, ziel):
 
     return distanzen[ziel], weg     # Rückgabe: kürzeste Entfernung zum Ziel, Liste der Knoten auf der Route
 
+# Berechnet vorab alle paarweisen Distanzen und Pfade für eine Liste von Knoten
+# Rückgabe:  dist_matrix[u][v] -> Distanz in Metern (float)
+#            path_matrix[u][v] -> Liste der Straßennodes auf dem kürzesten Weg von u nach v
+def compute_distance_matrix(graph, nodes):
+    dist_matrix = {}
+    path_matrix = {}
+
+    for u in nodes:
+        dist_matrix[u] = {}
+        path_matrix[u] = {}
+        for v in nodes:
+            if u == v:
+                dist_matrix[u][v] = 0.0
+                path_matrix[u][v] = [u]
+            else:
+                dist, path = dijkstra(graph, u, v)
+                dist_matrix[u][v] = dist
+                path_matrix[u][v] = path
+
+    return dist_matrix, path_matrix
 
 # Erstellt eine Tour mit der Nearest-Neighbor-Heuristik
 # graph: Straßennetz als Graph
@@ -92,7 +112,10 @@ def nearest_neighbor(graph, start, stops):
     if start not in graph:
         raise ValueError(f"Startknoten {start} nicht im Graphen gefunden.")
 
-    unvisited = set(stops) # Alle noch nicht besuchten Stopps (set ermöglicht einfaches entfernen)
+    all_nodes = list(set([start] + list(stops)))    # Alle relevanten Knoten (Start + Stopps)
+    dist_matrix, path_matrix = compute_distance_matrix(graph, all_nodes)    # Distanzmatrix und Pfade einmalig vorberechnen
+
+    unvisited = set(stops)      # Alle noch nicht besuchten Stopps (set ermöglicht einfaches entfernen)
     unvisited.discard(start)    # Start aus nicht besuchten Stopps entfernen, falls enthalten
 
     tour = [start]  # Beginnt die Tour am Startknoten; enthält nur die Reihnfolge der Stopps
@@ -105,16 +128,14 @@ def nearest_neighbor(graph, start, stops):
     while unvisited:
         nearest_stop = None
         shortest_distance = float("inf")
-        shortest_path = []
 
         for stop in unvisited:
-            distance, path = dijkstra(graph, current, stop) 
+            distance = dist_matrix[current][stop]   # Distanz aus der vorberechneten Matrix lesen
 
             # Stopp mit kürzester Entfernung auswählen
             if distance < shortest_distance:
                 shortest_distance = distance
                 nearest_stop = stop
-                shortest_path = path
 
         # Kein weiterer Stopp erreichbar
         if nearest_stop is None or shortest_distance == float("inf"):
@@ -122,6 +143,7 @@ def nearest_neighbor(graph, start, stops):
 
         # Entfernung und vollständigen Straßenverlauf
         total_distance += shortest_distance
+        shortest_path = path_matrix[current][nearest_stop]  # Pfad aus der vorberechneten Matrix auslesen
         full_route.extend(shortest_path[1:])    # [1:] damit der knoten nicht doppelt in der Liste ist (Bsp.: [1,2,3] und [3,4,5] werde so zu [1,2,3,4,5])
 
         tour.append(nearest_stop)
@@ -129,12 +151,13 @@ def nearest_neighbor(graph, start, stops):
         current = nearest_stop
 
     # Rückfahrt zum Startknoten hinzufügen
-    distance, return_path = dijkstra(graph, current, start)
+    return_distance = dist_matrix[current][start]
 
-    if distance == float("inf"):
+    if return_distance == float("inf"):
         raise ValueError("Der Startknoten ist nicht mehr erreichbar.")
 
-    total_distance += distance
+    total_distance += return_distance
+    return_path = path_matrix[current][start]
     full_route.extend(return_path[1:])
     tour.append(start)
 
@@ -157,6 +180,10 @@ def cheapest_insertion(graph, start, stops):
     if not unvisited:
         return [start, start], [start], 0.0
 
+    # Alle relevanten Knoten sammeln und Matrix vorberechnen
+    all_nodes = list(set([start] + list(stops)))
+    dist_matrix, path_matrix = compute_distance_matrix(graph, all_nodes)
+
     # Anfangs Stopp mit der günstigsten erreichbaren Rundtour suchen
     best_initial_stop = None
     best_initial_distance = float("inf")
@@ -164,8 +191,8 @@ def cheapest_insertion(graph, start, stops):
     # Für jeden Stopp die Distanz vom Startpunkt und zurück berechnen
     # Alle noch nicht besuchten Stopps prüfen
     for stop in unvisited:
-        distance_out, _ = dijkstra(graph, start, stop)
-        distance_back, _ = dijkstra(graph, stop, start)
+        distance_out = dist_matrix[start][stop]
+        distance_back = dist_matrix[stop][start]
 
         # Falls der Stopp nicht erreichbar ist, überspringen
         if distance_out == float("inf") or distance_back == float("inf"):
@@ -200,15 +227,9 @@ def cheapest_insertion(graph, start, stops):
                 current_node = tour[i]
                 next_node = tour[i + 1]
 
-                old_distance, _ = dijkstra(
-                    graph, current_node, next_node
-                )
-                distance_to_stop, _ = dijkstra(
-                    graph, current_node, stop
-                )
-                distance_from_stop, _ = dijkstra(
-                    graph, stop, next_node
-                )
+                old_distance = dist_matrix[current_node][next_node]
+                distance_to_stop = dist_matrix[current_node][stop]
+                distance_from_stop = dist_matrix[stop][next_node]
 
                 # Falls einer der Knoten nicht erreichbar ist, überspringen
                 if (
@@ -242,13 +263,16 @@ def cheapest_insertion(graph, start, stops):
         tour.insert(best_position, best_stop)
         unvisited.remove(best_stop)
 
-    # Vollständige Route durch den Straßengraphen zusammensetzen
+    # Vollständige Route aus der Pfadmatrix zusammensetzen
     full_route = [start]
     total_distance = 0.0
 
-    # Für jedes Paar von aufeinanderfolgenden Knoten in der Rundtour den kürzesten Weg berechnen
+    # Für jedes Paar von aufeinanderfolgenden Knoten in der Rundtour den kürzesten Weg auslesen
     for i in range(len(tour) - 1):
-        distance, path = dijkstra(graph, tour[i], tour[i + 1])
+        u = tour[i]
+        v = tour[i + 1]
+        distance = dist_matrix[u][v]
+        path = path_matrix[u][v]
 
         if distance == float("inf"):
             raise ValueError(
@@ -259,7 +283,6 @@ def cheapest_insertion(graph, start, stops):
         full_route.extend(path[1:])
 
     return tour, full_route, total_distance
-
 
 
 # Findet den nächstgelegenen Straßennetz-Knoten zu einer Adresse
@@ -276,6 +299,7 @@ def get_nearest_road_node(conn, address_id):
         )
 
     return result[0]
+
 
 # Gibt die Namen der Straßen von der Strecke aus
 def get_street_names(conn, path):
@@ -344,6 +368,7 @@ def get_route_between_addresses(conn, graph, start_address_id, ziel_address_id):
 
     # Entfernung, Knotenpfad und Straßennamen zurückgeben
     return distance, path, street_names
+
 
 # Hilfsfunktion, damit adresseid der Apotheke nicht bekannt sein muss
 def get_pharmacy_node(conn):
