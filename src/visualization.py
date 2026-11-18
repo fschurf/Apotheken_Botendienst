@@ -60,32 +60,38 @@ def get_building_geometries(conn, path):
         for row in results
     ]
 
-# Adressen der Stopps anhand ihrer AdresseIDs aus der Datenbank abrufen (Für die Nummerierung der Stopps auf der Karte)
-def get_stop_addresses(conn, address_ids):
-    # Verwenden von adresseid damit die Adressen doppelt vorkommen können, falls mehrere Stopps dieselbe Adresse haben
-    # Ansonsten würden bei identischen Roadnodes die Stopps verloren gehen, da die Adresse nur einmal in der Liste vorkommen würde
+
+# Kundennamen anhand ihrer AdresseIDs aus der Datenbank abrufen (Für die Nummerierung der Stopps auf der Karte)
+def get_stop_customer(conn, address_ids):
     query = """
-        SELECT adresseid, strasse, hausnummer
-        FROM adresse
-        WHERE adresseid = ANY(%s);
+        SELECT adresseid, vorname, nachname
+        FROM kunde
+        WHERE adresseid = ANY(%s)
+        ORDER BY adresseid;
     """
 
     with conn.cursor() as cursor:
         cursor.execute(query, (address_ids,))
         results = cursor.fetchall()
 
-    return {
-        adresseid: f"{strasse} {hausnummer}"
-        for adresseid, strasse, hausnummer in results
-    }
+    customers = {}
 
-# Mehrere Stopps an der selben Adresse werden zusammengefasst (Übersichtlichkeit auf der Karte)
-def group_stop_addresses(conn, stop_data):
+    for adresseid, vorname, nachname in results:
+        customers.setdefault(adresseid, []).append(
+            f"{vorname} {nachname}"
+        )
+
+    return customers
+
+
+# Mehrere Kunden an der selben Adresse werden zusammengefasst (Übersichtlichkeit auf der Karte)
+
+def group_stop_customers(conn, stop_data):
     address_ids = [
         stop["adresseid"] for stop in stop_data
     ]
 
-    addresses = get_stop_addresses(conn, address_ids)
+    customers = get_stop_customer(conn, address_ids)
 
     grouped_stops = {}
 
@@ -93,11 +99,14 @@ def group_stop_addresses(conn, stop_data):
         node_id = stop["node_id"]
         address_id = stop["adresseid"]
 
-        grouped_stops.setdefault(node_id, []).append(
-            addresses[address_id]
-        )
+        for customer_name in customers.get(address_id, []):
+            names = grouped_stops.setdefault(node_id, [])
+
+            if customer_name not in names:
+                names.append(customer_name)
 
     return grouped_stops
+
 
 def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, total_distance=None, algorithm_name="Nearest Neighbor"):
     if not full_route:
@@ -324,8 +333,8 @@ def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, 
             )
         ).add_to(route_map)
 
-    # Adressen nach Road-Node gruppieren
-    grouped_stops = group_stop_addresses(conn, stop_data)
+    # Kundennamen nach Road-Node gruppieren
+    grouped_stops = group_stop_customers(conn, stop_data)
 
     # Stopps in tatsächlicher Besuchsreihenfolge markieren
     stop_number = 1
@@ -337,11 +346,11 @@ def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, 
         lat, lon = coordinates_by_node[node_id]
         addresses = grouped_stops[node_id]
 
-        # Popup mit allen Adressen dieses Road-Nodes
+        # Popup mit allen Kundennamen dieses Road-Nodes
         popup_text = f"<b>Stopp {stop_number}</b><br>"
 
-        for address in addresses:
-            popup_text += f"{address}<br>"
+        for customer_name in addresses:
+            popup_text += f"{customer_name}<br>"
 
         folium.Marker(
             location=(lat, lon),
