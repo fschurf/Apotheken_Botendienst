@@ -23,24 +23,17 @@ def get_test_addresses(conn):
 
 # Knoten zur Adresse finden
 def test_get_nearest_road_node():
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         start_address_id, _ = get_test_addresses(conn)
 
         node_id = get_nearest_road_node(conn, start_address_id)
 
         assert node_id is not None
 
-    finally:
-        conn.close()
-
 
 # Sicherstellen, dass der Knoten auch der nächste ist
 def test_nearest_road_node_with_known_result():
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         start_address_id, _ = get_test_addresses(conn)
 
         node_id = get_nearest_road_node(conn, start_address_id)
@@ -62,15 +55,10 @@ def test_nearest_road_node_with_known_result():
 
         assert node_id == expected_node_id
 
-    finally:
-        conn.close()
-
 
 # Sicherstellen, dass die Route zwischen zwei Adressen korrekt berechnet wird
 def test_get_route_between_addresses():
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         start_address_id, ziel_address_id = get_test_addresses(conn)
 
         graph = load_graph()
@@ -89,7 +77,3 @@ def test_get_route_between_addresses():
 
         #print(f"Distanz: {distance} m")
         #print(f"Straßennamen: {street_names}")
-
-
-    finally:
-        conn.close()

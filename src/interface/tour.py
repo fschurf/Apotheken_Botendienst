@@ -5,53 +5,48 @@ def create_tour(lieferdatum, botenid, auftragsids):
     if not auftragsids:
         raise ValueError("Es muss mindestens ein Auftrag ausgewählt werden.")
 
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
 
-    try:
-        with conn.cursor() as cur:
-
-            # Neue Tour erstellen
-            cur.execute("""
-                INSERT INTO tour (
-                    lieferdatum,
-                    beendet,
-                    botenid
-                )
-                VALUES (%s, FALSE, %s)
-                RETURNING tourid;
-            """, (lieferdatum, botenid))
-
-            tourid = cur.fetchone()[0]
-
-            # Aufträge der neuen Tour zuordnen
-            for auftragsid in auftragsids:
+                # Neue Tour erstellen
                 cur.execute("""
-                    UPDATE lieferauftrag
-                    SET tourid = %s
-                    WHERE auftragsid = %s
-                      AND tourid IS NULL;
-                """, (tourid, auftragsid))
-
-                if cur.rowcount != 1:
-                    raise ValueError(
-                        f"Auftrag {auftragsid} existiert nicht "
-                        "oder ist bereits einer Tour zugeordnet."
+                    INSERT INTO tour (
+                        lieferdatum,
+                        beendet,
+                        botenid
                     )
+                    VALUES (%s, FALSE, %s)
+                    RETURNING tourid;
+                """, (lieferdatum, botenid))
 
-        conn.commit()
-        return tourid
+                tourid = cur.fetchone()[0]
 
-    except Exception:
-        conn.rollback()
-        raise
+                # Aufträge der neuen Tour zuordnen
+                for auftragsid in auftragsids:
+                    cur.execute("""
+                        UPDATE lieferauftrag
+                        SET tourid = %s
+                        WHERE auftragsid = %s
+                        AND tourid IS NULL;
+                    """, (tourid, auftragsid))
 
-    finally:
-        conn.close()
+                    if cur.rowcount != 1:
+                        raise ValueError(
+                            f"Auftrag {auftragsid} existiert nicht "
+                            "oder ist bereits einer Tour zugeordnet."
+                        )
+
+            conn.commit()
+            return tourid
+
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def get_all_tours():
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT
@@ -74,13 +69,10 @@ def get_all_tours():
                 ORDER BY t.lieferdatum DESC, t.tourid DESC;
             """)
             return cur.fetchall()
-    finally:
-        conn.close()
 
 
 def get_tour_details(tourid):
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT
@@ -105,5 +97,3 @@ def get_tour_details(tourid):
                 ORDER BY l.auftragsid;
             """, (tourid,))
             return cur.fetchall()
-    finally:
-        conn.close()

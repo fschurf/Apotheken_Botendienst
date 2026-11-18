@@ -1,65 +1,58 @@
 from src.database import get_connection
 
 def create_customer(vorname, nachname, telefonnummer, strasse, hausnummer, plz, ortsname):
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
 
-    try:
-        with conn.cursor() as cur:
+                #print("Straße:", repr(strasse))
+                #print("Hausnummer:", repr(hausnummer))
+                #print("PLZ:", repr(plz))
+                #print("Ortsname:", repr(ortsname))
 
-            #print("Straße:", repr(strasse))
-            #print("Hausnummer:", repr(hausnummer))
-            #print("PLZ:", repr(plz))
-            #print("Ortsname:", repr(ortsname))
+                # 1. Adresse über die SQL-Funktion anlegen
+                cur.execute("""
+                    SELECT adresse_anlegen(%s, %s, %s, %s);
+                """, (strasse, hausnummer, plz, ortsname))
 
-            # 1. Adresse über die SQL-Funktion anlegen
-            cur.execute("""
-                SELECT adresse_anlegen(%s, %s, %s, %s);
-            """, (strasse, hausnummer, plz, ortsname))
+                adresseid = cur.fetchone()[0]
 
-            adresseid = cur.fetchone()[0]
+                if not isinstance(adresseid, int): 
+                    raise ValueError(f"Ungültige Adresse-ID zurückgegeben: {adresseid!r}")
+                #print("Adresse-ID:", repr(adresseid))
+                #print("Typ:", type(adresseid))
 
-            if not isinstance(adresseid, int): 
-                raise ValueError(f"Ungültige Adresse-ID zurückgegeben: {adresseid!r}")
-            #print("Adresse-ID:", repr(adresseid))
-            #print("Typ:", type(adresseid))
-
-            # 2. Kunden mit der neuen adresseid anlegen
-            cur.execute("""
-                INSERT INTO kunde (
+                # 2. Kunden mit der neuen adresseid anlegen
+                cur.execute("""
+                    INSERT INTO kunde (
+                        vorname,
+                        nachname,
+                        telefonnummer,
+                        adresseid
+                    )
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING kundenid;
+                """, (
                     vorname,
                     nachname,
                     telefonnummer,
                     adresseid
-                )
-                VALUES (%s, %s, %s, %s)
-                RETURNING kundenid;
-            """, (
-                vorname,
-                nachname,
-                telefonnummer,
-                adresseid
-            ))
+                ))
 
-            kundenid = cur.fetchone()[0]
+                kundenid = cur.fetchone()[0]
 
-        # Beide Änderungen gemeinsam bestätigen
-        conn.commit()
+            # Beide Änderungen gemeinsam bestätigen
+            conn.commit()
 
-        return kundenid
+            return kundenid
 
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def get_all_customers():
-
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT
@@ -79,36 +72,28 @@ def get_all_customers():
 
             return cur.fetchall()
 
-    finally:
-        conn.close()
-
 
 def delete_kunde(kundenid):
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    DELETE FROM kunde
+                    WHERE kundenid = %s;
+                """, (kundenid,))
 
-    try:
-        with conn.cursor() as cur:
-            cur.execute("""
-                DELETE FROM kunde
-                WHERE kundenid = %s;
-            """, (kundenid,))
+                geloescht = cur.rowcount
 
-            geloescht = cur.rowcount
+            conn.commit()
+            return geloescht
 
-        conn.commit()
-        return geloescht
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def hat_kunde_auftraege(kundenid):
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT EXISTS (
@@ -119,5 +104,3 @@ def hat_kunde_auftraege(kundenid):
             """, (kundenid,))
 
             return cur.fetchone()[0]
-    finally:
-        conn.close()

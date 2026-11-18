@@ -1,40 +1,33 @@
 from src.database import get_connection
 
 def create_order(kundenid, auftragsdatum, kuehlware):
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO lieferauftrag (
+                        zugestellt,
+                        auftragsdatum,
+                        kuehlware,
+                        kundenid,
+                        tourid
+                    )
+                    VALUES (FALSE, %s, %s, %s, NULL)
+                    RETURNING auftragsid;
+                """, (auftragsdatum, kuehlware, kundenid))
 
-    try:
-        with conn.cursor() as cur:
-            cur.execute("""
-                INSERT INTO lieferauftrag (
-                    zugestellt,
-                    auftragsdatum,
-                    kuehlware,
-                    kundenid,
-                    tourid
-                )
-                VALUES (FALSE, %s, %s, %s, NULL)
-                RETURNING auftragsid;
-            """, (auftragsdatum, kuehlware, kundenid))
+                auftragsid = cur.fetchone()[0]
 
-            auftragsid = cur.fetchone()[0]
+            conn.commit()
+            return auftragsid
 
-        conn.commit()
-        return auftragsid
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def get_all_orders():
-
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT
@@ -51,36 +44,28 @@ def get_all_orders():
 
             return cur.fetchall()
 
-    finally:
-        conn.close()
-
 
 def delete_order(auftragsid):
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    DELETE FROM lieferauftrag
+                    WHERE auftragsid = %s;
+                """, (auftragsid,))
 
-    try:
-        with conn.cursor() as cur:
-            cur.execute("""
-                DELETE FROM lieferauftrag
-                WHERE auftragsid = %s;
-            """, (auftragsid,))
+                geloescht = cur.rowcount
 
-            geloescht = cur.rowcount
+            conn.commit()
+            return geloescht
 
-        conn.commit()
-        return geloescht
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def get_unassigned_orders():
-    conn = get_connection()
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT
@@ -95,5 +80,3 @@ def get_unassigned_orders():
                 ORDER BY l.auftragsdatum, l.auftragsid;
             """)
             return cur.fetchall()
-    finally:
-        conn.close()

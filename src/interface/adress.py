@@ -3,23 +3,19 @@ from src.database import get_connection
 
 def create_address(strasse, hausnummer, plz, ortsname):
 
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
 
-    try:
-        with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT adresse_anlegen(%s, %s, %s, %s);
+                """, (strasse, hausnummer, plz, ortsname))
 
-            cur.execute("""
-                SELECT adresse_anlegen(%s, %s, %s, %s);
-            """, (strasse, hausnummer, plz, ortsname))
+                adresseid = cur.fetchone()[0]
 
-            adresseid = cur.fetchone()[0]
+            conn.commit()
+            return adresseid
 
-        conn.commit()
-        return adresseid
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise

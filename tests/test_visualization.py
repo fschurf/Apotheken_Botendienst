@@ -3,27 +3,21 @@ from src.routing import load_graph, nearest_neighbor, get_nearest_road_node, che
 from src.visualization import visualize
 
 def setup_test_data():
-    conn = get_connection()
+    with get_connection() as conn:
+        try:
+            with conn.cursor() as cur:
+                with open("test_data.sql", "r", encoding="utf-8") as file:
+                    cur.execute(file.read())
 
-    try:
-        with conn.cursor() as cur:
-            with open("test_data.sql", "r", encoding="utf-8") as file:
-                cur.execute(file.read())
+            conn.commit()
 
-        conn.commit()
-
-    except Exception:
-        conn.rollback()
-        raise
-
-    finally:
-        conn.close()
+        except Exception:
+            conn.rollback()
+            raise
 
 
 def test_visualization_with_nearest_neighbor():
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         graph = load_graph()
 
         start_address_id = 1
@@ -69,13 +63,8 @@ def test_visualization_with_nearest_neighbor():
 
         print("Karte erstellt: test_route_nearest_neighbor.html")
 
-    finally:
-        conn.close()
-
 def test_visualization_with_cheapest_insertion():
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         graph = load_graph()
 
         start_address_id = 1
@@ -121,8 +110,6 @@ def test_visualization_with_cheapest_insertion():
 
         print("Karte erstellt: test_route_cheapest_insertion.html")
 
-    finally:
-        conn.close()
 
 if __name__ == "__main__":
     setup_test_data()

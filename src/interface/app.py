@@ -9,7 +9,7 @@ from .tour import create_tour, get_all_tours, get_tour_details
 from .bote import create_bote, get_all_boten, delete_bote
 from .apotheke import create_apotheke, get_apotheke, delete_apotheke
 
-from src.routing import (load_graph, get_pharmacy_node, get_nearest_road_node, nearest_neighbor, cheapest_insertion)
+from src.routing import load_graph, get_pharmacy_node, get_nearest_road_node, nearest_neighbor, cheapest_insertion
 from src.visualization import visualize
 from src.database import get_connection
 
@@ -1049,9 +1049,8 @@ def open_tour_orders_window(root, tourid):
 
 
 def berechne_tour_route(tourid, algorithm_name):
-    conn = get_connection()
+    with get_connection() as conn:
 
-    try:
         # Aufträge der ausgewählten Tour laden
         auftraege = get_tour_details(tourid)
 
@@ -1115,8 +1114,6 @@ def berechne_tour_route(tourid, algorithm_name):
 
         return output_file
 
-    finally:
-        conn.close()
 
 ######################################################################   BOTEN TAB   ##############################################################################
 
@@ -1565,7 +1562,6 @@ def main():
     
 
     root.mainloop()
-
 
 
 if __name__ == "__main__":

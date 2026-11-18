@@ -2,10 +2,7 @@ from src.database import get_connection
 
 
 def get_orte_by_plz(plz):
-
-    conn = get_connection()
-
-    try:
+    with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT ortsid, ortsname
@@ -16,5 +13,4 @@ def get_orte_by_plz(plz):
 
             return cur.fetchall()
 
-    finally:
-        conn.close()
+    
