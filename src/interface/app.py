@@ -9,7 +9,7 @@ from .tour import create_tour, get_all_tours, get_tour_details
 from .bote import create_bote, get_all_boten, delete_bote
 from .apotheke import create_apotheke, get_apotheke, delete_apotheke
 
-from src.routing import load_graph, get_pharmacy_node, get_nearest_road_node, nearest_neighbor, cheapest_insertion
+from src.routing import load_graph, get_pharmacy_node, get_nearest_road_node, nearest_neighbor, cheapest_insertion, nearest_neighbor_2opt, cheapest_insertion_2opt
 from src.visualization import visualize
 from src.database import get_connection
 
@@ -913,7 +913,9 @@ def open_tour_orders_window(root, tourid):
         textvariable=algorithm_var,
         values=[
             "Nearest Neighbor",
-            "Cheapest Insertion"
+            "Cheapest Insertion",
+            "Nearest Neighbor + 2-Opt",
+            "Cheapest Insertion + 2-Opt"
         ],
         state="readonly",
         width=25
@@ -1089,8 +1091,18 @@ def berechne_tour_route(tourid, algorithm_name):
                 graph, start_node, stops
             )
 
+        elif algorithm_name == "Nearest Neighbor + 2-Opt":
+            tour, full_route, total_distance = nearest_neighbor_2opt(
+                graph, start_node, stops
+            )
+
         elif algorithm_name == "Cheapest Insertion":
             tour, full_route, total_distance = cheapest_insertion(
+                graph, start_node, stops
+            )
+
+        elif algorithm_name == "Cheapest Insertion + 2-Opt":
+            tour, full_route, total_distance = cheapest_insertion_2opt(
                 graph, start_node, stops
             )
 

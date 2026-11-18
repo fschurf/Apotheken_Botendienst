@@ -104,6 +104,91 @@ def compute_distance_matrix(graph, nodes):
 
     return dist_matrix, path_matrix
 
+
+# Hilfsfunktion zur Berechnung der gesamten Tourdistanz (in 2-Opt Funktionen (sicherstellen, dass es sich nicht nur um scheinbare Verbesserungen handelt))
+def calculate_distance(route, dist_matrix):
+
+    distance = 0.0
+
+    for i in range(len(route) - 1):
+        a = route[i]
+        b = route[i + 1]
+
+        segment_distance = dist_matrix[a][b]
+
+        if segment_distance == float("inf"):
+            return float("inf")
+
+        distance += segment_distance
+
+    return distance
+
+
+#########################################################################    HEURISTIKEN    #########################################################################
+
+# Optimierungs-Heuristik
+def two_opt(tour, dist_matrix, path_matrix):
+
+    # Ausgangsdistanz berechnen
+    total_distance = calculate_distance(tour, dist_matrix)
+
+    # 2-opt-Optimierung
+    improved = True
+
+    while improved:
+
+        improved = False
+
+        # Alle möglichen Teilstrecken überprüfen
+        for i in range(1, len(tour) - 2):
+
+            for j in range(i + 1, len(tour) - 1):
+
+                # Neue Tour durch Umkehren einer Teilstrecke
+                new_tour = (
+                    tour[:i]
+                    + tour[i:j + 1][::-1]
+                    + tour[j + 1:]
+                )
+
+                # Gesamtdistanz der neuen Tour berechnen
+                new_distance = calculate_distance(new_tour, dist_matrix)
+
+                # Nur übernehmen, wenn die neue Tour kürzer ist
+                if new_distance < total_distance:
+
+                    tour = new_tour
+                    total_distance = new_distance
+
+                    improved = True
+                    break
+
+            if improved:
+                break
+
+    # Vollständigen Straßenverlauf neu zusammensetzen
+    full_route = [tour[0]]
+    total_distance = 0.0
+
+    for i in range(len(tour) - 1):
+
+        current = tour[i]
+        next_node = tour[i + 1]
+
+        distance = dist_matrix[current][next_node]
+        path = path_matrix[current][next_node]
+
+        if distance == float("inf"):
+            raise ValueError(
+                f"Kein Pfad von {current} nach {next_node} gefunden."
+            )
+
+        total_distance += distance
+        full_route.extend(path[1:])
+
+    return tour, full_route, total_distance
+
+
 # Erstellt eine Tour mit der Nearest-Neighbor-Heuristik
 # graph: Straßennetz als Graph
 # start: Startknoten, z. B. die Apotheke
@@ -161,7 +246,14 @@ def nearest_neighbor(graph, start, stops):
     full_route.extend(return_path[1:])
     tour.append(start)
 
-    return tour, full_route, total_distance
+    return tour, full_route, total_distance, dist_matrix, path_matrix
+
+# Optimierung mit 2-Opt
+def nearest_neighbor_2opt(graph, start, stops):
+
+    tour, full_route, total_distance, dist_matrix, path_matrix = nearest_neighbor(graph, start, stops)
+
+    return two_opt(tour, dist_matrix, path_matrix)
 
 
 # Erstellt eine Rundtour mit der Cheapest-Insertion-Heuristik
@@ -178,7 +270,10 @@ def cheapest_insertion(graph, start, stops):
 
     #Leere Stoppliste, Rundtour besteht nur aus Startknoten
     if not unvisited:
-        return [start, start], [start], 0.0
+        all_nodes = [start]
+        dist_matrix, path_matrix = compute_distance_matrix(graph, all_nodes)
+
+        return [start, start], [start], 0.0, dist_matrix, path_matrix
 
     # Alle relevanten Knoten sammeln und Matrix vorberechnen
     all_nodes = list(set([start] + list(stops)))
@@ -282,7 +377,14 @@ def cheapest_insertion(graph, start, stops):
         total_distance += distance
         full_route.extend(path[1:])
 
-    return tour, full_route, total_distance
+    return tour, full_route, total_distance, dist_matrix, path_matrix
+
+# Optimierung mit 2-Opt
+def cheapest_insertion_2opt(graph, start, stops):
+
+    tour, full_route, total_distance, dist_matrix, path_matrix = cheapest_insertion(graph, start, stops)
+
+    return two_opt(tour, dist_matrix, path_matrix)
 
 
 # Findet den nächstgelegenen Straßennetz-Knoten zu einer Adresse

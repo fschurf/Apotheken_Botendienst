@@ -62,7 +62,7 @@ def test_nearest_neighbor():
     start = 1
     stops = [2, 3, 4]
 
-    tour, full_route, total_distance = nearest_neighbor(graph, start, stops)
+    tour, full_route, total_distance, dist_matrix, path_matrix = nearest_neighbor(graph, start, stops)
 
     # print(f"Nearest-Neighbor-Tour: {tour}")
     # print(f"Distanz: {total_distance}")
@@ -83,7 +83,7 @@ def test_nearest_neighbor_return_path():
         3: [(1, 7.0)]
     }
 
-    tour, full_route, total_distance = nearest_neighbor(
+    tour, full_route, total_distance, dist_matrix, path_matrix = nearest_neighbor(
         graph, 1, [2]
     )
 
@@ -99,7 +99,7 @@ def test_nearest_neighbor_unreachable_stop():
     }
 
     with pytest.raises(ValueError):
-        nearest_neighbor(graph, 1, [2, 3])
+        nearest_neighbor(graph, 1, [2, 3],)
 
 # Leere Stoppliste
 def test_nearest_neighbor_no_stops():
@@ -108,7 +108,7 @@ def test_nearest_neighbor_no_stops():
         2: []
     }
 
-    tour, full_route, total_distance = nearest_neighbor(graph, 1, [])
+    tour, full_route, total_distance, dist_matrix, path_matrix = nearest_neighbor(graph, 1, [])
 
     assert tour == [1, 1]
     assert total_distance == 0.0
@@ -121,7 +121,7 @@ def test_nearest_neighbor_start_not_in_graph():
     }
 
     with pytest.raises(ValueError):
-        nearest_neighbor(graph, 99, [2])
+        nearest_neighbor(graph, 99, [2],)
 
 # Startknoten nicht im Graph und leere Stoppliste
 def test_nearest_neighbor_missing_start_no_stops():
@@ -131,7 +131,7 @@ def test_nearest_neighbor_missing_start_no_stops():
     }
 
     with pytest.raises(ValueError):
-        nearest_neighbor(graph, 99, [])
+        nearest_neighbor(graph, 99, [],)
 
 def test_nearest_neighbor_full_route():
     graph = {
@@ -145,7 +145,7 @@ def test_nearest_neighbor_full_route():
     start = 1
     stops = [3, 5]
 
-    tour, full_route, total_distance = nearest_neighbor(graph, start, stops)
+    tour, full_route, total_distance, dist_matrix, path_matrix= nearest_neighbor(graph, start, stops)
 
     assert tour == [1, 3, 5, 1]                 # Tour enthält nur Start/Ende und Lieferpunkte
 
@@ -165,7 +165,7 @@ def test_cheapest_insertion():
     start = 1
     stops = [2, 3, 4]
 
-    tour, _, total_distance = cheapest_insertion(
+    tour, full_route , total_distance, dist_matrix, path_matrix = cheapest_insertion(
         graph, start, stops
     )
 
@@ -185,7 +185,7 @@ def test_cheapest_insertion_no_stops():
         2: []
     }
 
-    tour, full_route, total_distance = cheapest_insertion(
+    tour, full_route, total_distance, dist_matrix, path_matrix = cheapest_insertion(
         graph, 1, []
     )
 
@@ -200,7 +200,7 @@ def test_cheapest_insertion_one_stop():
         2: [(1, 10.0)]
     }
 
-    tour, full_route, total_distance = cheapest_insertion(
+    tour, full_route, total_distance, dist_matrix, path_matrix = cheapest_insertion(
         graph, 1, [2]
     )
 
@@ -217,7 +217,7 @@ def test_cheapest_insertion_unreachable_stop():
     }
 
     with pytest.raises(ValueError):
-        cheapest_insertion(graph, 1, [2, 3])
+        cheapest_insertion(graph, 1, [2, 3],)
 
 
 # Test für Cheapest Insertion Algorithmus mit ungültigem Startknoten
@@ -228,4 +228,4 @@ def test_cheapest_insertion_start_not_in_graph():
     }
 
     with pytest.raises(ValueError):
-        cheapest_insertion(graph, 99, [2])
+        cheapest_insertion(graph, 99, [2],)
