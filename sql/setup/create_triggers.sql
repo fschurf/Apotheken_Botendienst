@@ -94,7 +94,7 @@ BEGIN
         WHERE p.tags ->> 'addr:street' = NEW.Strasse 
             AND p.tags ->> 'addr:housenumber' = NEW.Hausnummer 
             AND p.tags ->> 'addr:city' = v_ortsname
-        LIMIT 1;    -- Falls mehrere Gebäude-Polygone existieren
+        LIMIT 1;    -- Falls mehrere Points existieren
     END IF;
 
     -- Prüfen, ob ein Polygon oder Point gefunden wurde

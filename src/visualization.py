@@ -26,8 +26,8 @@ def get_road_geometries(conn, path):
 
     return [json.loads(row[0]) for row in results]
 
-# Gebäudekonturen im Raum von 1000 Metern um die Routenpunkte aus der Datenbank abrufen und als GeoJSON zurückgeben
-# Hausnummer im Raum von 30 Metern um die Route abrufen und als GeoJSON zurückgeben
+
+# Hausnummer und Gebäudekonturen im Raum von 30 Metern um die Route abrufen und als GeoJSON zurückgeben
 def get_building_geometries(conn, path):
     query = """
         WITH route_nodes AS (
@@ -108,7 +108,7 @@ def group_stop_customers(conn, stop_data):
     return grouped_stops
 
 
-def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, total_distance=None, algorithm_name="Nearest Neighbor"):
+def visualize(conn, full_route, tour, output_file="route.html", stop_data=[], total_distance=None, algorithm_name="Nearest Neighbor"):
     if not full_route:
         raise ValueError("Der übergebene Routenpfad ist leer.")
 
@@ -146,9 +146,6 @@ def visualize(conn, full_route, tour, output_file="route.html", stop_data=None, 
 
     # Karte auf die gesamte Route ausrichten
     route_map.fit_bounds(coordinates, padding=(30, 30))
-
-    # Anzahl der Lieferadressen und unterschiedlichen Lieferpunkte
-    stop_data = stop_data or []
 
     number_of_addresses = len(stop_data)
 

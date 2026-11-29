@@ -35,11 +35,6 @@ def load_graph(force_reload = False):
     return _GRAPH_CACHE
 
 
-# Leert den Cache manuell (z. B. nützlich nach dem Re-Import neuer OSM-Kartendaten)
-def clear_graph_cache():
-    global _GRAPH_CACHE
-    _GRAPH_CACHE = None
-
 # Berechnet den kürzesten Weg zwischen zwei Knoten
 # Rückgabe: (Weglänge in Metern, Liste der Knoten) oder (float('inf'), []) wenn kein Weg existiert
 def dijkstra(graph, start, ziel):
@@ -49,6 +44,9 @@ def dijkstra(graph, start, ziel):
 
     if start not in graph:
         raise ValueError(f"Startknoten {start} nicht im Graphen gefunden.")
+
+    if ziel not in graph:
+            raise ValueError(f"Zielknoten {ziel} nicht im Graphen gefunden.")
 
     # Datenstruktur vorbereiten
     distanzen = {start: 0.0}
@@ -472,22 +470,6 @@ def get_street_names(conn, path):
 
     # Geordnete Liste der Straßennamen zurückgeben
     return street_names
-
-
-# Route zwischen zwei Adressen mit Straßennamen
-def get_route_between_addresses(conn, graph, start_address_id, ziel_address_id):
-    # Start- und Zieladresse auf die nächstgelegenen Straßennetz-Knoten abbilden
-    start_node = get_nearest_road_node(conn, start_address_id)
-    ziel_node = get_nearest_road_node(conn, ziel_address_id)
-
-    # Kürzesten Weg zwischen den beiden Knoten berechnen
-    distance, path = dijkstra(graph, start_node, ziel_node)
-
-    # Straßennamen entlang der berechneten Route ermitteln
-    street_names = get_street_names(conn, path)
-
-    # Entfernung, Knotenpfad und Straßennamen zurückgeben
-    return distance, path, street_names
 
 
 # Hilfsfunktion, damit adresseid der Apotheke nicht bekannt sein muss
