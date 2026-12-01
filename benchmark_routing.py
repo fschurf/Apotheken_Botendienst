@@ -305,8 +305,8 @@ def parse_args():
     parser.add_argument(
         "--seed",
         type=int,
-        default=42,
-        help="Zufalls-Seed für reproduzierbare Stopp-Auswahlen (Standard: 42)",
+        default=2,
+        help="Zufalls-Seed für reproduzierbare Stopp-Auswahlen (Standard: 2)",
     )
     parser.add_argument(
         "--radius-km",
